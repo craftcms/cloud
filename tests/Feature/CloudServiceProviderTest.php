@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Bref\LaravelBridge\BrefServiceProvider;
+use CraftCms\Cloud\Transforms\CloudAssetTransformDriver;
+use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 
@@ -33,6 +35,13 @@ it('configures Laravel, Craft and Bref on Craft Cloud', function (): void {
         'queue.runAutomatically' => false,
         'projectConfig.writeYamlAutomatically' => false,
     ])->and($this->app->getProvider(BrefServiceProvider::class))->not->toBeNull();
+});
+
+it('registers the craft-cloud transform driver off Craft Cloud too', function (): void {
+    $this->registerCloud(onCloud: false);
+    Cms::config()->assets->addTransformer('cdn', ['driver' => 'craft-cloud']);
+
+    expect(app(AssetTransformers::class)->transformer('cdn'))->toBeInstanceOf(CloudAssetTransformDriver::class);
 });
 
 /**
