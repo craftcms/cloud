@@ -1042,12 +1042,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "bcc0fe470c3048bb662d7020d6d70035a759ee1d"
+                "reference": "9ea445afdb6307305d1644727180f8e1e94aad9a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/bcc0fe470c3048bb662d7020d6d70035a759ee1d",
-                "reference": "bcc0fe470c3048bb662d7020d6d70035a759ee1d",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/9ea445afdb6307305d1644727180f8e1e94aad9a",
+                "reference": "9ea445afdb6307305d1644727180f8e1e94aad9a",
                 "shasum": ""
             },
             "require": {
@@ -1294,7 +1294,7 @@
                 "docs": "https://craftcms.com/docs/5.x/",
                 "rss": "https://github.com/craftcms/cms/releases.atom"
             },
-            "time": "2026-11-29T16:45:13+00:00"
+            "time": "2026-11-29T17:38:49+00:00"
         },
         {
             "name": "craftcms/cms-assets",
@@ -1329,12 +1329,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/http-cache.git",
-                "reference": "bcaf245c57cbf155ba691032e4e25c6c8393586b"
+                "reference": "56921d4cf223cafdc7e7defa35d38d4d0ed93416"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/bcaf245c57cbf155ba691032e4e25c6c8393586b",
-                "reference": "bcaf245c57cbf155ba691032e4e25c6c8393586b",
+                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/56921d4cf223cafdc7e7defa35d38d4d0ed93416",
+                "reference": "56921d4cf223cafdc7e7defa35d38d4d0ed93416",
                 "shasum": ""
             },
             "require": {
@@ -1406,7 +1406,7 @@
                 "source": "https://github.com/craftcms/http-cache/tree/main",
                 "issues": "https://github.com/craftcms/http-cache/issues"
             },
-            "time": "2026-11-25T21:08:29+00:00"
+            "time": "2026-11-29T04:35:07+00:00"
         },
         {
             "name": "craftcms/http-message-signatures",
