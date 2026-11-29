@@ -229,13 +229,23 @@ it('sends no CDN-Cache-Control for responses a cache mustn’t store', function 
     },
 ]);
 
-it('doesn’t give responses to Authorization requests the default', function (): void {
-    $request = Request::create('/news');
-    $request->headers->set('Authorization', 'Bearer x');
-
-    $response = ($this->respond)(fn() => new Response('page'), $request);
+it('doesn’t give action responses or responses to Authorization requests the default', function (Closure $request): void {
+    $response = ($this->respond)(fn() => new Response('page'), $request());
 
     expect($response->headers->has('CDN-Cache-Control'))->toBeFalse();
+})->with([
+    'Authorization' => fn() => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer x']),
+    'action' => fn() => Request::create('/news', parameters: ['action' => 'users/session-info']),
+]);
+
+it('keeps the lifetime an action response sets itself', function (): void {
+    $request = Request::create('/news', parameters: ['action' => 'users/session-info']);
+
+    $response = ($this->respond)(fn() => new Response('page')
+        ->setPublic()
+        ->setMaxAge(60), $request);
+
+    expect($response->headers->get('CDN-Cache-Control'))->toBe('max-age=60, public');
 });
 
 it('leaves unsafe methods and error responses alone', function (string $method, int $status): void {
