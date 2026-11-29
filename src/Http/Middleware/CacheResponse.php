@@ -91,7 +91,8 @@ class CacheResponse
         }
 
         // Responses to `Authorization` requests may only be stored when they say so themselves (RFC 9111 §3.5).
-        // Control panel and action requests needn't be checked: Craft sends no-cache headers for them.
+        // Control panel requests and actions without a lifetime of their own needn't be checked: Craft sends no-cache
+        // headers for them.
         if ($request->headers->has('Authorization')) {
             return null;
         }
