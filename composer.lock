@@ -1042,12 +1042,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "cd5caedaa0246ee1c01a0e5bd3f03ab09ae5178c"
+                "reference": "a4dc16eae0a1e3269652d59d6b2c36631e314fa4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/cd5caedaa0246ee1c01a0e5bd3f03ab09ae5178c",
-                "reference": "cd5caedaa0246ee1c01a0e5bd3f03ab09ae5178c",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/a4dc16eae0a1e3269652d59d6b2c36631e314fa4",
+                "reference": "a4dc16eae0a1e3269652d59d6b2c36631e314fa4",
                 "shasum": ""
             },
             "require": {
@@ -1115,7 +1115,7 @@
                 "fakerphp/faker": "^1.19.0",
                 "intervention/image-driver-vips": "^4.1",
                 "larastan/larastan": "^3.13",
-                "laravel/boost": "^2.10.3",
+                "laravel/boost": "^2.11.0",
                 "laravel/octane": "^2.24",
                 "laravel/pao": "^1.0",
                 "laravel/pint": "^1.22",
@@ -1294,7 +1294,7 @@
                 "docs": "https://craftcms.com/docs/5.x/",
                 "rss": "https://github.com/craftcms/cms/releases.atom"
             },
-            "time": "2026-11-30T14:46:56+00:00"
+            "time": "2026-12-01T11:57:14+00:00"
         },
         {
             "name": "craftcms/cms-assets",
