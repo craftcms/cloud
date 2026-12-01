@@ -1042,12 +1042,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "a4dc16eae0a1e3269652d59d6b2c36631e314fa4"
+                "reference": "c181d172be47b50c3af1696feb16013f54aa2a39"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/a4dc16eae0a1e3269652d59d6b2c36631e314fa4",
-                "reference": "a4dc16eae0a1e3269652d59d6b2c36631e314fa4",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/c181d172be47b50c3af1696feb16013f54aa2a39",
+                "reference": "c181d172be47b50c3af1696feb16013f54aa2a39",
                 "shasum": ""
             },
             "require": {
@@ -1294,7 +1294,7 @@
                 "docs": "https://craftcms.com/docs/5.x/",
                 "rss": "https://github.com/craftcms/cms/releases.atom"
             },
-            "time": "2026-12-01T11:57:14+00:00"
+            "time": "2026-12-01T13:47:00+00:00"
         },
         {
             "name": "craftcms/cms-assets",
