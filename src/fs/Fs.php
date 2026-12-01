@@ -351,13 +351,12 @@ abstract class Fs extends FlysystemFs implements TemporaryUploadUrlInterface
         $config = array_intersect_key($options, ['ContentType' => true, 'ContentLength' => true]);
         $config['ContentType'] ??= FileHelper::getMimeTypeByExtension($path) ?? 'application/octet-stream';
 
-        // Name the object the way Flysystem does, unencoded, so Craft finds the file at the same path afterward
-        $key = (new PathPrefixer($this->createBucketPath('')->toString()))
-            ->prefixPath((new WhitespacePathNormalizer())->normalizePath($path));
-
         try {
+            // Name the object the way Flysystem does, unencoded, so Craft finds the file at the same path afterward
+            $key = (new PathPrefixer($this->createBucketPath('')->toString()))
+                ->prefixPath((new WhitespacePathNormalizer())->normalizePath($path));
             $request = $this->presignRequest('PutObject', $key, $expiresAt, $config, $this->getUploadClient());
-        } catch (FsException $exception) {
+        } catch (Throwable $exception) {
             // Craft falls back to receiving the file itself
             Module::warning("Unable to create a temporary upload URL for \"{$path}\": {$exception->getMessage()}");
             return null;

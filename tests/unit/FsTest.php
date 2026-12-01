@@ -88,6 +88,13 @@ class FsTest extends Unit
         $this->assertNull(Craft::createObject(TmpFs::class)->temporaryUploadUrl('_upload-sessions/abc.jpg', new DateTimeImmutable('+15 minutes')));
     }
 
+    public function testTemporaryUploadUrlIsUnavailableWhenTheClientCantBeCreated(): void
+    {
+        Module::getInstance()->getConfig()->s3ClientOptions(['version' => 'not-a-version']);
+
+        $this->assertNull(Craft::createObject(TmpFs::class)->temporaryUploadUrl('_upload-sessions/abc.jpg', new DateTimeImmutable('+15 minutes')));
+    }
+
     public function testTemporaryUploadUrlIsUnavailableForLocalFilesystems(): void
     {
         $fs = Craft::createObject(TmpFs::class);
