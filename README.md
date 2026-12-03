@@ -36,5 +36,5 @@ composer fix
 Releases are tagged by hand with [release-it](https://github.com/release-it/release-it), which drafts a GitHub release:
 
 ```bash
-npx release-it 5.0.0-beta.1
+npm run release -- 5.0.0-beta.1
 ```
