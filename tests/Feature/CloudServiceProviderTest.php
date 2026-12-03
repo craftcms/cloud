@@ -43,7 +43,7 @@ it('uses database sessions instead of file or cookie sessions on Craft Cloud', f
 })->with([
     'file' => ['file', 'database'],
     'cookie' => ['cookie', 'database'],
-    'redis is kept' => ['redis', 'redis'],
+    'database is kept' => ['database', 'database'],
 ]);
 
 it('configures the Craft Cloud SQS queue connection', function (): void {
@@ -70,34 +70,11 @@ it('leaves the queue alone on Craft Cloud without an SQS URL', function (): void
     expect(config('queue.connections.craft-cloud-sqs'))->toBeNull();
 });
 
-it('falls back from the database to memory when the environment has no Valkey', function (): void {
+it('falls back from the database cache to memory', function (): void {
     $this->boot(['CRAFT_CLOUD' => '1']);
 
-    expect(config('cache.stores.craft-cloud-failover'))
-        ->toBe([
-            'driver' => 'failover',
-            'stores' => ['database', 'array'],
-        ])
-        ->and(config('cache.stores.craft-cloud-redis'))
-        ->toBeNull();
-});
-
-it('puts Valkey first, with short timeouts, when the environment has a Valkey URL', function (): void {
-    $this->boot(['CRAFT_CLOUD' => '1', 'CRAFT_CLOUD_REDIS_URL' => 'redis://valkey.internal:6380']);
-
-    expect(config('database.redis.craft-cloud'))
-        ->toBe([
-            'url' => 'redis://valkey.internal:6380',
-            'database' => 0,
-            'timeout' => 1,
-            'read_timeout' => 1,
-        ])
-        ->and(config('cache.stores.craft-cloud-redis'))
-        ->toBe([
-            'driver' => 'redis',
-            'connection' => 'craft-cloud',
-            'lock_connection' => 'craft-cloud',
-        ])
-        ->and(config('cache.stores.craft-cloud-failover.stores'))
-        ->toBe(['craft-cloud-redis', 'database', 'array']);
+    expect(config('cache.stores.craft-cloud-failover'))->toBe([
+        'driver' => 'failover',
+        'stores' => ['database', 'array'],
+    ]);
 });

@@ -22,7 +22,6 @@ abstract class TestCase extends BaseTestCase
     private const ENV_KEYS = [
         'AWS_LAMBDA_RUNTIME_API',
         'CRAFT_CLOUD',
-        'CRAFT_CLOUD_REDIS_URL',
         'CRAFT_CLOUD_ENVIRONMENT_ID',
         'CRAFT_CLOUD_PROJECT_ID',
         'CRAFT_CLOUD_SQS_URL',

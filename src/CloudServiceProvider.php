@@ -10,14 +10,7 @@ use Illuminate\Support\ServiceProvider;
 class CloudServiceProvider extends ServiceProvider
 {
     private const CACHE_FAILOVER_STORE = 'craft-cloud-failover';
-    private const CACHE_REDIS_STORE = 'craft-cloud-redis';
-    private const REDIS_CONNECTION = 'craft-cloud';
     private const SQS_CONNECTION = 'craft-cloud-sqs';
-
-    /**
-     * Seconds to wait on Valkey before the failover cache moves on to the database.
-     */
-    private const REDIS_TIMEOUT_SECONDS = 1;
 
     public function register(): void
     {
@@ -72,35 +65,10 @@ class CloudServiceProvider extends ServiceProvider
 
     private function configureCache(): void
     {
-        $stores = ['database', 'array'];
-        $redisUrl = Cloud::env('CRAFT_CLOUD_REDIS_URL');
-
-        if ($redisUrl !== null) {
-            $this->configureRedisCache($redisUrl);
-
-            array_unshift($stores, self::CACHE_REDIS_STORE);
-        }
-
         Config::set('cache.default', self::CACHE_FAILOVER_STORE);
         Config::set('cache.stores.' . self::CACHE_FAILOVER_STORE, [
             'driver' => 'failover',
-            'stores' => $stores,
-        ]);
-    }
-
-    private function configureRedisCache(string $redisUrl): void
-    {
-        Config::set('database.redis.' . self::REDIS_CONNECTION, [
-            'url' => $redisUrl,
-            'database' => 0,
-            'timeout' => self::REDIS_TIMEOUT_SECONDS,
-            'read_timeout' => self::REDIS_TIMEOUT_SECONDS,
-        ]);
-
-        Config::set('cache.stores.' . self::CACHE_REDIS_STORE, [
-            'driver' => 'redis',
-            'connection' => self::REDIS_CONNECTION,
-            'lock_connection' => self::REDIS_CONNECTION,
+            'stores' => ['database', 'array'],
         ]);
     }
 }
