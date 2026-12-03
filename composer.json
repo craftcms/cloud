@@ -1,10 +1,11 @@
 {
-  "minimum-stability": "dev",
+  "minimum-stability": "beta",
   "name": "craftcms/cloud",
   "description": "Run Craft CMS on Craft Cloud.",
   "license": "proprietary",
   "type": "library",
   "require": {
+    "php": "^8.5",
     "bref/bref": "^3",
     "bref/laravel-bridge": "^3.1.7",
     "craftcms/cms": "^6.0.0-beta.1",
