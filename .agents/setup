@@ -21,8 +21,9 @@ if [[ ! -f /etc/apt/sources.list.d/php.list ]]; then
 fi
 
 # The extensions CI installs, plus what Craft needs to serve the workbench.
+# Craft's database backups, which craft:up runs, shell out to the sqlite3 CLI.
 packages=(php8.5-cli php8.5-bcmath php8.5-curl php8.5-gd php8.5-intl php8.5-mbstring
-    php8.5-sqlite3 php8.5-xml php8.5-zip unzip)
+    php8.5-sqlite3 php8.5-xml php8.5-zip sqlite3 unzip)
 missing=()
 for package in "${packages[@]}"; do
     if [[ $(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true) != 'install ok installed' ]]; then
