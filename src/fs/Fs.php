@@ -114,7 +114,7 @@ abstract class Fs extends FlysystemFs
         }
 
         return Modifier::wrap(Module::getInstance()->getConfig()->cdnBaseUrl)
-            ->appendSegment($this->createBucketPath($path))
+            ->appendSegment($this->createCdnPath($path))
             ->unwrap();
     }
 
@@ -203,7 +203,7 @@ abstract class Fs extends FlysystemFs
     {
         try {
             $environmentId = Module::getInstance()->getConfig()->environmentId;
-            $objectKey = $this->createBucketPath($path)->toString();
+            $objectKey = $this->createCdnPath($path)->toString();
             $cdnTag = StaticCacheTag::create("$environmentId:cdn:$objectKey");
             $tags = [$cdnTag];
 
@@ -259,8 +259,27 @@ abstract class Fs extends FlysystemFs
 
     protected function createBucketPrefix(): SegmentedPathInterface
     {
+        // An environment with its own bucket needs no environment prefix.
+        if (Module::getInstance()->getConfig()->bucket) {
+            return HierarchicalPath::fromRelative('');
+        }
+
         // Note: ENVIRONMENT_ID may not be set when running cloud/build
         return HierarchicalPath::fromRelative(Module::getInstance()->getConfig()->environmentId ?? '');
+    }
+
+    /**
+     * The key the gateway caches the object under. It always starts with the environment ID, as
+     * the gateway's CDN path does, whether or not the bucket has its own prefix.
+     */
+    public function createCdnPath(string $path): SegmentedPathInterface
+    {
+        $config = Module::getInstance()->getConfig();
+        $key = $this->createBucketPath($path);
+
+        return $config->bucket
+            ? HierarchicalPath::fromRelative($config->environmentId ?? '')->append($key)
+            : $key;
     }
 
     protected function createPath(string $path): SegmentedPathInterface
@@ -273,12 +292,17 @@ abstract class Fs extends FlysystemFs
 
     public function createBucketPath(string $path): SegmentedPathInterface
     {
-        return $this->createBucketPrefix()->append($this->createPath($path));
+        $bucketPath = $this->createBucketPrefix()->append($this->createPath($path));
+
+        // Without the environment segment, the empty prefix would leave a leading slash.
+        return Module::getInstance()->getConfig()->bucket
+            ? HierarchicalPath::fromRelative(ltrim($bucketPath->toString(), '/'))
+            : $bucketPath;
     }
 
     public function getBucketName(): ?string
     {
-        return Module::getInstance()->getConfig()->projectId;
+        return Module::getInstance()->getConfig()->bucket ?? Module::getInstance()->getConfig()->projectId;
     }
 
     public function createCredentials(): ?Credentials

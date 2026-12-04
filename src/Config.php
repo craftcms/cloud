@@ -37,6 +37,11 @@ class Config extends BaseConfig
     public int $staticCacheDuration = DateTimeHelper::SECONDS_YEAR;
     public int $staticCacheStaleWhileRevalidateDuration = DateTimeHelper::SECONDS_HOUR;
     public ?string $storageEndpoint = null;
+    /**
+     * SPIKE: the environment's own bucket, such as an R2 bucket. When set, object keys drop the
+     * `{environmentId}/` prefix that the shared project bucket needs.
+     */
+    public ?string $bucket = null;
     public bool $useAssetCdn = true;
     public ?string $logLevel = null;
     private bool $devMode = false;
