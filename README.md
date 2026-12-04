@@ -10,9 +10,9 @@ composer require craftcms/cloud
 
 ```bash
 composer install
-composer test   # Pest, with Orchestra Testbench booting Craft
-composer lint   # Mago
-composer fix
+composer tests    # Pest, with Orchestra Testbench booting Craft
+composer phpstan  # PHPStan with Larastan
+composer ci       # Pint (fixes in place), PHPStan, then tests
 ```
 
 Releases are tagged by hand with [release-it](https://github.com/release-it/release-it), which drafts a GitHub release:

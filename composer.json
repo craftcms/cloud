@@ -8,17 +8,21 @@
     "php": "^8.5",
     "bref/bref": "^3",
     "bref/laravel-bridge": "^3.1.7",
-    "craftcms/cms": "^6.0.0-beta.1"
+    "craftcms/cms": "^6.0.0-beta.3"
   },
   "require-dev": {
-    "carthage-software/mago": "^1.1.0",
+    "larastan/larastan": "^3.13",
+    "laravel/pint": "^1.22",
+    "orchestra/testbench": "^11.0",
     "pestphp/pest": "^5.0",
-    "orchestra/testbench": "^11.0"
+    "phpstan/phpstan": "^2.1"
   },
   "scripts": {
-    "lint": "mago lint --minimum-fail-level=warning && mago format --check",
-    "fix": "mago lint --fix --format-after-fix && mago format",
-    "test": [
+    "phpstan": [
+      "@putenv LOG_LEVEL=critical",
+      "phpstan --memory-limit=1G"
+    ],
+    "tests": [
       "Composer\\Config::disableProcessTimeout",
       "./vendor/bin/pest --compact"
     ],
@@ -36,6 +40,11 @@
       "Composer\\Config::disableProcessTimeout",
       "@build",
       "@php vendor/bin/testbench serve --ansi"
+    ],
+    "ci": [
+      "pint --parallel",
+      "@phpstan",
+      "@tests"
     ]
   },
   "autoload": {
@@ -51,9 +60,12 @@
   "prefer-stable": true,
   "config": {
     "allow-plugins": {
-      "carthage-software/mago": true,
       "craftcms/plugin-installer": false,
       "pestphp/pest-plugin": true
+    },
+    "sort-packages": true,
+    "platform": {
+      "php": "8.5"
     }
   },
   "extra": {

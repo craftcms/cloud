@@ -1,6 +1,0 @@
-[source]
-paths = ["src", "tests"]
-extensions = ["php"]
-
-[linter]
-integrations = ["phpunit"]

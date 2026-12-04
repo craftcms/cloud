@@ -6,6 +6,7 @@ namespace CraftCms\Cloud\Tests;
 
 use CraftCms\Cloud\CloudServiceProvider;
 use CraftCms\Cms\Providers\CraftServiceProvider;
+use Monolog\Handler\NullHandler;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 /**
@@ -49,7 +50,7 @@ abstract class TestCase extends BaseTestCase
     /**
      * Sets environment variables and recreates the app, so providers register with them.
      *
-     * @param array<string, string> $env
+     * @param  array<string, string>  $env
      */
     protected function boot(array $env = []): void
     {
@@ -66,11 +67,11 @@ abstract class TestCase extends BaseTestCase
         // test output.
         $app['config']->set('logging.channels.stderr', [
             'driver' => 'monolog',
-            'handler' => \Monolog\Handler\NullHandler::class,
+            'handler' => NullHandler::class,
         ]);
         $app['config']->set('logging.channels.stack', [
             'driver' => 'monolog',
-            'handler' => \Monolog\Handler\NullHandler::class,
+            'handler' => NullHandler::class,
         ]);
     }
 
