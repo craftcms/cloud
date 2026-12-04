@@ -14,9 +14,6 @@ Laravel package that runs Craft CMS 6 on Craft Cloud. Namespace `CraftCms\Cloud`
 
 In an orb, run `amp orb services ensure` to start it behind a portal. `composer install` and `composer dump-autoload` purge the skeleton, including the database, so run `amp orb service restart workbench` afterwards.
 
-Craft Cloud is detected from `CRAFT_CLOUD` or `AWS_LAMBDA_RUNTIME_API`, so the workbench runs the off-Cloud code paths.
+## Scope
 
-## Constraints
-
-- `src/bref/handlers/*.php` are Lambda handler paths referenced by Cloud's infrastructure. Don't move or rename them.
-- Read `CRAFT_CLOUD_*` variables through `CraftCms\Cloud\Cloud::env()`.
+`src/CloudServiceProvider.php` is the package's only source file for now. It's a base for feature PRs, not yet functional on Craft Cloud.

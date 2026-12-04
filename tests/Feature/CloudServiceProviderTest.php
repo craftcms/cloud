@@ -2,55 +2,20 @@
 
 declare(strict_types=1);
 
-it('leaves the app alone outside Craft Cloud', function (): void {
-    $this->boot(['SESSION_DRIVER' => 'file', 'LOG_CHANNEL' => 'stack']);
-
-    expect(config('cache.default'))
-        ->not
-        ->toBe('craft-cloud-failover')
-        ->and(config('cache.stores.craft-cloud-failover'))
-        ->toBeNull()
-        ->and(config('queue.connections.craft-cloud-sqs'))
-        ->toBeNull()
-        ->and(config('logging.default'))
-        ->toBe('stack')
-        ->and(config('session.driver'))
-        ->toBe('file');
-});
-
-it('detects Craft Cloud from CRAFT_CLOUD or the Lambda runtime', function (array $env): void {
-    $this->boot($env);
-
-    expect(config('cache.default'))->toBe('craft-cloud-failover');
-})->with([
-    'CRAFT_CLOUD' => [['CRAFT_CLOUD' => '1']],
-    'AWS_LAMBDA_RUNTIME_API' => [['AWS_LAMBDA_RUNTIME_API' => '127.0.0.1:9001']],
-]);
-
-it('sends logs to stderr on Craft Cloud, whatever the project chose', function (): void {
-    $this->boot(['CRAFT_CLOUD' => '1', 'LOG_CHANNEL' => 'daily']);
+it('sends logs to stderr, whatever the project chose', function (): void {
+    $this->boot(['LOG_CHANNEL' => 'daily']);
 
     expect(config('logging.default'))->toBe('stderr');
 });
 
-it('uses database sessions instead of file or cookie sessions on Craft Cloud', function (
-    string $driver,
-    string $expected,
-): void {
-    $this->boot(['CRAFT_CLOUD' => '1', 'SESSION_DRIVER' => $driver]);
+it('uses database sessions, whatever the project chose', function (): void {
+    $this->boot(['SESSION_DRIVER' => 'file']);
 
-    expect(config('session.driver'))->toBe($expected);
-})->with([
-    'file' => ['file', 'database'],
-    'cookie' => ['cookie', 'database'],
-    'database is kept' => ['database', 'database'],
-]);
+    expect(config('session.driver'))->toBe('database');
+});
 
 it('configures the Craft Cloud SQS queue connection', function (): void {
-    $this->boot([
-        'CRAFT_CLOUD' => '1',
-        'CRAFT_CLOUD_SQS_URL' => 'https://sqs.us-east-1.amazonaws.com/123456789012/craft-cloud',
-    ]);
+    $this->boot(['CRAFT_CLOUD_SQS_URL' => 'https://sqs.us-east-1.amazonaws.com/123456789012/craft-cloud']);
 
     expect(config('queue.default'))
         ->toBe('craft-cloud-sqs')
@@ -64,17 +29,20 @@ it('configures the Craft Cloud SQS queue connection', function (): void {
         ]);
 });
 
-it('leaves the queue alone on Craft Cloud without an SQS URL', function (): void {
-    $this->boot(['CRAFT_CLOUD' => '1']);
+it('leaves the queue alone without an SQS URL', function (): void {
+    $this->boot();
 
     expect(config('queue.connections.craft-cloud-sqs'))->toBeNull();
 });
 
 it('falls back from the database cache to memory', function (): void {
-    $this->boot(['CRAFT_CLOUD' => '1']);
+    $this->boot();
 
-    expect(config('cache.stores.craft-cloud-failover'))->toBe([
-        'driver' => 'failover',
-        'stores' => ['database', 'array'],
-    ]);
+    expect(config('cache.default'))
+        ->toBe('craft-cloud-failover')
+        ->and(config('cache.stores.craft-cloud-failover'))
+        ->toBe([
+            'driver' => 'failover',
+            'stores' => ['database', 'array'],
+        ]);
 });

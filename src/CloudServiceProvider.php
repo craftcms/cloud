@@ -14,10 +14,6 @@ class CloudServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        if (!Cloud::isCraftCloud()) {
-            return;
-        }
-
         $this->configureQueue();
         $this->configureCache();
         $this->configureLogging();
@@ -39,16 +35,14 @@ class CloudServiceProvider extends ServiceProvider
      */
     private function configureSession(): void
     {
-        if (in_array(Config::get('session.driver'), ['file', 'cookie'], strict: true)) {
-            Config::set('session.driver', 'database');
-        }
+        Config::set('session.driver', 'database');
     }
 
     private function configureQueue(): void
     {
-        $queueUrl = Cloud::env('CRAFT_CLOUD_SQS_URL');
+        $queueUrl = env('CRAFT_CLOUD_SQS_URL');
 
-        if ($queueUrl === null) {
+        if (!$queueUrl) {
             return;
         }
 

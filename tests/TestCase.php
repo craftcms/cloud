@@ -20,12 +20,7 @@ abstract class TestCase extends BaseTestCase
      * Environment variables cleared before each test and restored after it.
      */
     private const ENV_KEYS = [
-        'AWS_LAMBDA_RUNTIME_API',
-        'CRAFT_CLOUD',
-        'CRAFT_CLOUD_ENVIRONMENT_ID',
-        'CRAFT_CLOUD_PROJECT_ID',
         'CRAFT_CLOUD_SQS_URL',
-        'LAMBDA_TASK_ROOT',
         'LOG_CHANNEL',
         'SESSION_DRIVER',
     ];
@@ -68,8 +63,8 @@ abstract class TestCase extends BaseTestCase
 
     protected function defineEnvironment($app): void
     {
-        // Craft logs that it isn't installed on every boot. Keep that out of test output, including on Craft Cloud,
-        // where the provider switches the default channel to stderr.
+        // Craft logs that it isn't installed on every boot, and the provider sends logs to stderr. Keep that out of
+        // test output.
         $app['config']->set('logging.channels.stderr', [
             'driver' => 'monolog',
             'handler' => \Monolog\Handler\NullHandler::class,
