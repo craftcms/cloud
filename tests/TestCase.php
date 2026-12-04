@@ -20,7 +20,6 @@ abstract class TestCase extends BaseTestCase
      * Environment variables cleared before each test and restored after it.
      */
     private const ENV_KEYS = [
-        'CRAFT_CLOUD_SQS_URL',
         'LOG_CHANNEL',
         'SESSION_DRIVER',
     ];

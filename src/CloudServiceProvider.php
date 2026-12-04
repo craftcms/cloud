@@ -21,7 +21,7 @@ class CloudServiceProvider extends ServiceProvider
     private function configureCache(): void
     {
         Config::set('cache.default', self::CACHE_FAILOVER_STORE);
-        Config::set("cache.stores.${self::CACHE_FAILOVER_STORE}", [
+        Config::set('cache.stores.' . self::CACHE_FAILOVER_STORE, [
             'driver' => 'failover',
             'stores' => ['database', 'array'],
         ]);
