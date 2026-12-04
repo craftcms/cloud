@@ -15,8 +15,10 @@ composer phpstan  # PHPStan with Larastan
 composer ci       # Pint (fixes in place), PHPStan, then tests
 ```
 
-Releases are tagged by hand with [release-it](https://github.com/release-it/release-it), which drafts a GitHub release:
+Releases are drafted by hand with the [GitHub CLI](https://cli.github.com). This drafts a release from `5.x` with generated notes; publishing it creates the tag:
 
 ```bash
-npm run release -- 5.0.0-beta.1
+gh release create 5.0.0-beta.1 --target 5.x --draft --generate-notes --prerelease
 ```
+
+Leave out `--prerelease` for stable releases.
