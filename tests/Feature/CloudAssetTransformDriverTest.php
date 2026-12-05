@@ -44,6 +44,7 @@ function transform_asset(
     string $disk = 'cloud',
     ?array $focalPoint = null,
     ?array $size = null,
+    bool $hasUrls = true,
 ): Asset {
     $asset = new class(['siteId' => 1, 'filename' => $filename, 'folderPath' => 'tests/']) extends Asset
     {
@@ -54,7 +55,7 @@ function transform_asset(
             return $this->volume;
         }
     };
-    $asset->volume = new Volume(['disk' => $disk, 'hasUrls' => true]);
+    $asset->volume = new Volume(['disk' => $disk, 'hasUrls' => $hasUrls]);
 
     if ($focalPoint !== null) {
         $asset->kind = 'image';
@@ -203,8 +204,8 @@ it('rasterizes PDFs', function (array $parameters, array $expected, string $mime
     ],
 ]);
 
-it('hands assets on other disks to the craft transformer', function (): void {
-    $result = ($this->transform)(transform_asset('photo.jpg', disk: 'dev-local'), [
+it('hands assets the CDN can’t serve to the craft transformer', function (Asset $asset): void {
+    $result = ($this->transform)($asset, [
         'blur' => 5,
         'mode' => 'fit',
         'width' => 100,
@@ -214,7 +215,10 @@ it('hands assets on other disks to the craft transformer', function (): void {
     expect($this->craftDriver->requests)->toHaveCount(1);
     expect($this->craftDriver->requests[0]->transformer)->toEqual(new AssetTransformer('craft'));
     expect($this->craftDriver->requests[0]->parameters)->toBe(['mode' => 'fit', 'width' => 100]);
-});
+})->with([
+    'disk that isn’t S3' => fn () => transform_asset('photo.jpg', disk: 'dev-local'),
+    'volume without public URLs' => fn () => transform_asset('photo.jpg', hasUrls: false),
+]);
 
 it('does not transform unsupported files', function (string $filename, array $config): void {
     foreach ($config as $setting => $value) {

@@ -46,6 +46,12 @@ class CloudServiceProvider extends ServiceProvider
             $config->ideHelperEnabled(false);
             $config->backups->command(false)->restoreCommand(false)->onUpdate(false);
             $config->queue->runAutomatically(false);
+
+            if ($config->assets->transformerConfig(CloudAssetTransformDriver::DRIVER) === null) {
+                $config->assets->addTransformer(CloudAssetTransformDriver::DRIVER, ['driver' => CloudAssetTransformDriver::DRIVER]);
+            }
+
+            $config->assets->defaultTransformer ??= CloudAssetTransformDriver::DRIVER;
         });
 
         $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));

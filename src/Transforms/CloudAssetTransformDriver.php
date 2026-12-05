@@ -22,14 +22,8 @@ use Illuminate\Support\Arr;
 /**
  * Transforms images and PDFs with signed Cloudflare image URLs on Craft Cloud’s asset CDN.
  *
- * Projects define a transformer that uses it, then choose it in a volume’s Asset Transformer setting or make it the
- * `defaultTransformer`:
- *
- * ```php
- * ->assets(AssetsConfig::create()->addTransformer('craft-cloud', ['driver' => 'craft-cloud']))
- * ```
- *
- * It transforms every asset on the volumes that choose it. Assets on disks that aren’t S3, which the CDN can’t serve,
+ * On Craft Cloud, the provider defines a `craft-cloud` transformer that uses it and makes it the `defaultTransformer`,
+ * unless the project set its own. Assets the CDN can’t serve, on volumes without public URLs or disks that aren’t S3,
  * go to the `craft` transformer.
  */
 class CloudAssetTransformDriver implements AssetTransformDriver
@@ -54,7 +48,10 @@ class CloudAssetTransformDriver implements AssetTransformDriver
         $asset = $request->asset;
         $parameters = $request->parameters + ['upscale' => Cms::config()->images->upscale];
 
-        if (! $asset->getVolume()->sourceDisk() instanceof AwsS3V3Adapter) {
+        $volume = $asset->getVolume();
+
+        // The CDN only serves public files on S3, and Cloud makes this the default transformer for every volume
+        if (! $volume->sourceHasUrls() || ! $volume->sourceDisk() instanceof AwsS3V3Adapter) {
             return $this->transformers
                 ->transformer('craft')
                 ->transform(new AssetTransformRequest(
