@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cloud;
 
 use Bref\LaravelBridge\BrefServiceProvider;
+use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +22,7 @@ class CloudServiceProvider extends ServiceProvider
         $this->app->register(BrefServiceProvider::class);
 
         $this->configureCache();
+        $this->configureCraft();
         $this->configureLogging();
         $this->configureSession();
     }
@@ -33,6 +36,18 @@ class CloudServiceProvider extends ServiceProvider
     private function configureLogging(): void
     {
         Config::set('logging.default', 'stderr');
+    }
+
+    private function configureCraft(): void
+    {
+        $this->callAfterResolving(GeneralConfig::class, function (GeneralConfig $config): void {
+            $config->allowUpdates(false);
+            $config->ideHelperEnabled(false);
+            $config->backups->command(false)->restoreCommand(false)->onUpdate(false);
+            $config->queue->runAutomatically(false);
+        });
+
+        $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));
     }
 
     private function configureSession(): void
