@@ -179,6 +179,37 @@ class AssetsControllerTest extends Unit
         }
     }
 
+    public function testCreateAssetRejectsDisallowedTargetExtension(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($this->never())->method('findFolder');
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams([
+            'filename' => 'upload.jpg',
+            'originalFilename' => 'test.php',
+            'targetFilename' => 'test.php',
+            'folderId' => 1,
+        ]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson'])
+            ->getMock();
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('“php” is not an allowed file extension.');
+
+        try {
+            $controller->actionCreateAsset();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
     public function testCreateAssetAllowsUppercaseAllowedExtension(): void
     {
         $assets = Craft::$app->getAssets();
