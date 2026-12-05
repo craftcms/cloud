@@ -12,7 +12,6 @@ class CloudServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Craft Cloud sets CRAFT_CLOUD on every function
         if (! filter_var($_SERVER['CRAFT_CLOUD'] ?? false, FILTER_VALIDATE_BOOL)) {
             return;
         }
