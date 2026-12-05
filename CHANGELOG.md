@@ -1,5 +1,9 @@
 # Release Notes for Craft Cloud ⛅️
 
+## Unreleased
+
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-5639-pj65-r44r)
+
 ## 2026-10-08
 - Released version 1.123.0 of the Cloud API
   - Scheduled commands can now run every 15 minutes (instead of 60), and each environment can have a maximum of 10 (instead of 5).

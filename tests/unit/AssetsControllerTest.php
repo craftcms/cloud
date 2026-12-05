@@ -122,6 +122,71 @@ class AssetsControllerTest extends Unit
         }
     }
 
+    public function testReplaceFileRequiresReplacePermissionOnSourceAsset(): void
+    {
+        $this->assertReplaceFileChecksSourceAsset('requireVolumePermissionByAsset', 'replaceFiles');
+    }
+
+    public function testReplaceFileRequiresReplacePeerPermissionOnSourceAsset(): void
+    {
+        $this->assertReplaceFileChecksSourceAsset('requirePeerVolumePermissionByAsset', 'replacePeerFiles');
+    }
+
+    private function assertReplaceFileChecksSourceAsset(string $deniedMethod, string $deniedPermission): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetToReplace = new Asset();
+        $sourceAsset = new Asset();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->method('getAssetById')->willReturnCallback(
+            fn($id) => match ((int)$id) {
+                81 => $assetToReplace,
+                80 => $sourceAsset,
+                default => null,
+            },
+        );
+        $assetsMock->expects($this->never())->method('replaceAssetFile');
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams(['assetId' => 81, 'sourceAssetId' => 80]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods([
+                'requireAcceptsJson',
+                'requireVolumePermissionByAsset',
+                'requirePeerVolumePermissionByAsset',
+            ])
+            ->getMock();
+
+        // The user may replace the target asset, but not the source asset
+        $checked = [];
+        foreach (['requireVolumePermissionByAsset', 'requirePeerVolumePermissionByAsset'] as $method) {
+            $controller->method($method)->willReturnCallback(
+                function(string $permission, Asset $asset) use ($method, $deniedMethod, $deniedPermission, $sourceAsset, &$checked) {
+                    $checked[] = [$permission, $asset];
+                    if ($method === $deniedMethod && $permission === $deniedPermission && $asset === $sourceAsset) {
+                        throw new ForbiddenHttpException();
+                    }
+                },
+            );
+        }
+
+        try {
+            $controller->actionReplaceFile();
+            $this->fail('Expected a ForbiddenHttpException.');
+        } catch (ForbiddenHttpException) {
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+
+        $this->assertContains(['replaceFiles', $assetToReplace], $checked);
+        $this->assertContains(['replacePeerFiles', $assetToReplace], $checked);
+        $this->assertContains([$deniedPermission, $sourceAsset], $checked);
+    }
+
     public function testVolumeSubpathReturnsEmptyStringOnCraft4(): void
     {
         $volume = new Volume();
