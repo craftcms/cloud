@@ -1,6 +1,6 @@
-# Craft Cloud
+# Craft Cloud Package
 
-Runs Craft CMS 6 on [Craft Cloud](https://craftcms.com/cloud).
+The Cloud package runs Craft CMS 6 on [Craft Cloud](https://craftcms.com/cloud).
 
 ```bash
 composer require craftcms/cloud

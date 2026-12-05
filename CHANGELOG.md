@@ -113,7 +113,7 @@
   - Enable more logging in the worker.
 
 ## 2025-05-08
-- Released version 2.14.1 and 1.70.1 of the Cloud extension.
+- Released version 2.14.1 and 1.70.1 of the `craftcms/cloud` package.
   - Ensure the Cloud transformer is only used with Craft Cloud filesystems.
 
 ## 2025-05-05
@@ -125,11 +125,11 @@
   - Added more analytics tracking.
 
 ## 2025-04-30
-- Released version 2.14.0 and 1.70.0 of the Cloud extension.
+- Released version 2.14.0 and 1.70.0 of the `craftcms/cloud` package.
   - Adds support for the Cloud Commands and Builds v2 infrastructure.
 
 ## 2025-04-18
-- Released version 2.13.0 of the Cloud extension.
+- Released version 2.13.0 of the `craftcms/cloud` package.
   - Fixes a bug where releasing all jobs in the queue in Craft would not delete the jobs in Craft Cloud.
 
 ## 2025-04-15
@@ -137,11 +137,11 @@
   - Protects against the critical RCE vulnerability fixed in Craft 5.6.17 and 4.14.15 for sites that aren’t running those patched versions.
 
 ## 2025-04-01
-- Released version 2.11.0 and 1.68.0 of the Cloud extension.
+- Released version 2.11.0 and 1.68.0 of the `craftcms/cloud` package.
   - Adds configurable log levels.
 
 ## 2025-03-14
-- Released version 2.12.0 and 1.67.0 of the Cloud extension.
+- Released version 2.12.0 and 1.67.0 of the `craftcms/cloud` package.
   - Fixed a bug where replacing an asset would not trigger cache invalidation if they had duplicate file names.
 
 ## 2025-03-05
@@ -164,13 +164,13 @@
 - Released version 1.10.0 of the Cloud Gateway Worker, which adds the ability to purge individual URLs from cache.
 
 ## 2025-02-15
-- Released version 2.10.1 and 1.66.1 of the Cloud extension.
+- Released version 2.10.1 and 1.66.1 of the `craftcms/cloud` package.
 
 ## 2025-02-14
 - Reverted to version 1.8.3 of the Cloud Gateway worker because of a regression.
 
 ## 2025-02-14
-- Released version 2.10.0 and 1.66.0 of the Cloud extension.
+- Released version 2.10.0 and 1.66.0 of the `craftcms/cloud` package.
 - Released version 1.9.0 of the Cloud Gateway worker, which adds prep work for rate limiting and support for custom static cache keys.
 
 ## 2025-01-21
@@ -200,7 +200,7 @@
 - Added support for PHP 8.3.
 
 ## 2024-06-14
-- Bumped the minimum `craftcms/cloud` extension version to `^1.50` or `>=2.4`.
+- Bumped the minimum `craftcms/cloud` package version to `^1.50` or `>=2.4`.
 - Resolved an issue that could prevent deployments from occurring for environments with a lot of variables.
 
 ## 2024-05-21
