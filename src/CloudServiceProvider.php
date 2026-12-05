@@ -22,8 +22,8 @@ class CloudServiceProvider extends ServiceProvider
         $this->app->register(BrefServiceProvider::class);
 
         Config::set([
-            // Laravel's own store: the database, then memory
             'cache.default' => 'failover',
+            'cache.stores.failover.stores' => ['database', 'array'],
             'logging.default' => 'stderr',
             'session.driver' => 'database',
         ]);

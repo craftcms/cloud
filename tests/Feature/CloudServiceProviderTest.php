@@ -16,10 +16,13 @@ it('changes nothing off Craft Cloud', function (): void {
 });
 
 it('configures Laravel, Craft and Bref on Craft Cloud', function (): void {
+    config(['cache.stores.failover.stores' => ['redis', 'array']]);
+
     $this->registerCloud(onCloud: true);
 
     expect(cloudSettings())->toBe([
         'cache.default' => 'failover',
+        'cache.stores.failover.stores' => ['database', 'array'],
         'logging.default' => 'stderr',
         'session.driver' => 'database',
         'allowUpdates' => false,
@@ -40,7 +43,7 @@ function cloudSettings(): array
     $config = Cms::config();
 
     return [
-        ...config()->getMany(['cache.default', 'logging.default', 'session.driver']),
+        ...config()->getMany(['cache.default', 'cache.stores.failover.stores', 'logging.default', 'session.driver']),
         'allowUpdates' => $config->allowUpdates,
         'ideHelperEnabled' => $config->ideHelperEnabled,
         'backups.command' => $config->backups->command,
