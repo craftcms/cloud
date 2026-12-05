@@ -32,6 +32,7 @@ class AssetsController extends Controller
         $this->requireAcceptsJson();
         $this->requirePostRequest();
         $originalFilename = $this->request->getRequiredBodyParam('filename');
+        $this->requireAllowedExtension($originalFilename);
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
         $filename = sprintf('%s.%s', uniqid('upload', true), $extension);
         $fieldId = $this->request->getBodyParam('fieldId');
@@ -117,6 +118,10 @@ class AssetsController extends Controller
         if (!$filename) {
             throw new BadRequestHttpException('No file was uploaded');
         }
+
+        // AssetLocationValidator skips its extension check when the target filename matches the uploaded one
+        $this->requireAllowedExtension($filename);
+        $this->requireAllowedExtension($targetFilename);
 
         $folderId = (int)$this->request->getBodyParam('folderId') ?: null;
 
@@ -382,6 +387,17 @@ class AssetsController extends Controller
         }
 
         return $saved;
+    }
+
+    private function requireAllowedExtension(string $filename): void
+    {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        if (!in_array($extension, Craft::$app->getConfig()->getGeneral()->allowedFileExtensions, true)) {
+            throw new BadRequestHttpException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                'extension' => $extension,
+            ]));
+        }
     }
 
     protected function saveAsset(Asset $asset): bool
