@@ -10,5 +10,6 @@
 /.agents/ export-ignore
 /.amp/ export-ignore
 /AGENTS.md export-ignore
+/CHANGELOG.md export-ignore
 /testbench.yaml export-ignore
 /workbench/ export-ignore

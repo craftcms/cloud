@@ -4,7 +4,6 @@ laravel: '@testbench'
 providers:
   - CraftCms\Cloud\CloudServiceProvider
 
-
 workbench:
   start: /admin
   install: false
@@ -21,6 +20,4 @@ workbench:
         --siteUrl: '$APP_URL'
         --language: en-US
   discovers:
-    web: false
-    commands: false
     config: true

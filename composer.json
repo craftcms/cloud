@@ -1,5 +1,4 @@
 {
-  "minimum-stability": "beta",
   "name": "craftcms/cloud",
   "description": "Run Craft CMS on Craft Cloud.",
   "license": "proprietary",
@@ -18,10 +17,7 @@
     "phpstan/phpstan": "^2.1"
   },
   "scripts": {
-    "phpstan": [
-      "@putenv LOG_LEVEL=critical",
-      "phpstan --memory-limit=1G"
-    ],
+    "phpstan": "phpstan --memory-limit=1G",
     "tests": [
       "Composer\\Config::disableProcessTimeout",
       "./vendor/bin/pest --compact"
@@ -42,11 +38,13 @@
       "@php vendor/bin/testbench serve --ansi"
     ],
     "ci": [
-      "pint --parallel",
+      "@php vendor/bin/pint --parallel",
       "@phpstan",
       "@tests"
     ]
   },
+  "minimum-stability": "beta",
+  "prefer-stable": true,
   "autoload": {
     "psr-4": {
       "CraftCms\\Cloud\\": "src/"
@@ -57,7 +55,6 @@
       "CraftCms\\Cloud\\Tests\\": "tests/"
     }
   },
-  "prefer-stable": true,
   "config": {
     "allow-plugins": {
       "craftcms/plugin-installer": false,
