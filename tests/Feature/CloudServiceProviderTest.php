@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Bref\LaravelBridge\BrefServiceProvider;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Cache\Events\CacheFailedOver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -20,16 +22,30 @@ it('leaves the project config alone off Craft Cloud', function (): void {
         'cache.default' => 'file',
         'logging.default' => 'daily',
         'session.driver' => 'file',
+    ])->and(craftSettings())->toBe([
+        'allowUpdates' => true,
+        'backups.command' => null,
+        'backups.restoreCommand' => null,
+        'backups.onUpdate' => true,
+        'queue.runAutomatically' => true,
+        'projectConfig.writeYamlAutomatically' => true,
     ]);
 });
 
-it('overrides the cache, logs and sessions on Craft Cloud', function (): void {
+it('overrides the cache, logs, sessions and Craft settings on Craft Cloud', function (): void {
     $this->registerCloud(onCloud: true);
 
     expect(config()->getMany(['cache.default', 'logging.default', 'session.driver']))->toBe([
         'cache.default' => 'failover',
         'logging.default' => 'stderr',
         'session.driver' => 'database',
+    ])->and(craftSettings())->toBe([
+        'allowUpdates' => false,
+        'backups.command' => false,
+        'backups.restoreCommand' => false,
+        'backups.onUpdate' => false,
+        'queue.runAutomatically' => false,
+        'projectConfig.writeYamlAutomatically' => false,
     ]);
 });
 
@@ -49,3 +65,20 @@ it('loads the Bref bridge only on Craft Cloud, and never its health check', func
     expect($this->app->getProvider(BrefServiceProvider::class) !== null)->toBe($onCloud)
         ->and($this->app->getProvider('Bref\\LaravelHealthCheck\\BrefHealthCheckServiceProvider'))->toBeNull();
 })->with(['on Craft Cloud' => true, 'off Craft Cloud' => false]);
+
+/**
+ * @return array<string, mixed>
+ */
+function craftSettings(): array
+{
+    $config = Cms::config();
+
+    return [
+        'allowUpdates' => $config->allowUpdates,
+        'backups.command' => $config->backups->command,
+        'backups.restoreCommand' => $config->backups->restoreCommand,
+        'backups.onUpdate' => $config->backups->onUpdate,
+        'queue.runAutomatically' => $config->queue->runAutomatically,
+        'projectConfig.writeYamlAutomatically' => app(ProjectConfig::class)->writeYamlAutomatically,
+    ];
+}

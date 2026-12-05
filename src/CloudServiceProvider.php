@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cloud;
 
 use Bref\LaravelBridge\BrefServiceProvider;
+use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +23,7 @@ class CloudServiceProvider extends ServiceProvider
         $this->app->register(BrefServiceProvider::class);
 
         $this->configureCache();
+        $this->configureCraft();
         $this->configureLogging();
         $this->configureSession();
     }
@@ -34,6 +37,24 @@ class CloudServiceProvider extends ServiceProvider
     private function configureLogging(): void
     {
         Config::set('logging.default', 'stderr');
+    }
+
+    /**
+     * Settings that follow from how Craft Cloud runs Craft, whatever the project configures.
+     */
+    private function configureCraft(): void
+    {
+        $this->callAfterResolving(GeneralConfig::class, function (GeneralConfig $config): void {
+            // Craft Cloud deploys updates and backs up databases itself
+            $config->allowUpdates(false);
+            $config->backups->command(false)->restoreCommand(false)->onUpdate(false);
+
+            // The worker function runs jobs as SQS delivers them, so control panel requests mustn't run `queue:work`
+            $config->queue->runAutomatically(false);
+        });
+
+        // The image is read-only: project config YAML comes from the repository
+        $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));
     }
 
     private function configureSession(): void
