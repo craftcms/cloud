@@ -24,6 +24,7 @@ it('leaves the project config alone off Craft Cloud', function (): void {
         'session.driver' => 'file',
     ])->and(craftSettings())->toBe([
         'allowUpdates' => true,
+        'ideHelperEnabled' => true,
         'backups.command' => null,
         'backups.restoreCommand' => null,
         'backups.onUpdate' => true,
@@ -41,6 +42,7 @@ it('overrides the cache, logs, sessions and Craft settings on Craft Cloud', func
         'session.driver' => 'database',
     ])->and(craftSettings())->toBe([
         'allowUpdates' => false,
+        'ideHelperEnabled' => false,
         'backups.command' => false,
         'backups.restoreCommand' => false,
         'backups.onUpdate' => false,
@@ -75,6 +77,7 @@ function craftSettings(): array
 
     return [
         'allowUpdates' => $config->allowUpdates,
+        'ideHelperEnabled' => $config->ideHelperEnabled,
         'backups.command' => $config->backups->command,
         'backups.restoreCommand' => $config->backups->restoreCommand,
         'backups.onUpdate' => $config->backups->onUpdate,

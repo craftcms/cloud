@@ -21,7 +21,7 @@ Craft Cloud sets `CRAFT_CLOUD=1` on every function. Without it, this package con
 
 - registers [bref/laravel-bridge](https://github.com/brefphp/laravel-bridge), which this package keeps out of Laravel's package discovery
 - uses Laravel's `failover` cache (the database, then memory), `database` sessions and `stderr` logs
-- turns off Craft settings that don't apply to a read-only image deployed by Craft Cloud: `allowUpdates`, `backups.command`, `backups.restoreCommand`, `backups.onUpdate`, `queue.runAutomatically` and project config's `writeYamlAutomatically`
+- turns off Craft settings that don't apply to a read-only image deployed by Craft Cloud: `allowUpdates`, `ideHelperEnabled`, `backups.command`, `backups.restoreCommand`, `backups.onUpdate`, `queue.runAutomatically` and project config's `writeYamlAutomatically`
 
 Each project's image runs as three functions, [as Bref does](https://bref.sh/docs/deploy/docker):
 

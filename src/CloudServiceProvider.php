@@ -47,6 +47,9 @@ class CloudServiceProvider extends ServiceProvider
         $this->callAfterResolving(GeneralConfig::class, function (GeneralConfig $config): void {
             // Craft Cloud deploys updates and backs up databases itself
             $config->allowUpdates(false);
+
+            // IDE helper files are for development, and the image is read-only
+            $config->ideHelperEnabled(false);
             $config->backups->command(false)->restoreCommand(false)->onUpdate(false);
 
             // The worker function runs jobs as SQS delivers them, so control panel requests mustn't run `queue:work`
