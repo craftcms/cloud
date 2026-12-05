@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cloud;
 
 use Bref\LaravelBridge\BrefServiceProvider;
-use Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,9 +17,8 @@ class CloudServiceProvider extends ServiceProvider
             return;
         }
 
-        // composer.json keeps these out of package discovery, so they only load on Craft Cloud
+        // composer.json keeps the bridge out of package discovery, so it only loads on Craft Cloud
         $this->app->register(BrefServiceProvider::class);
-        $this->app->register(BrefHealthCheckServiceProvider::class);
 
         $this->configureCache();
         $this->configureLogging();

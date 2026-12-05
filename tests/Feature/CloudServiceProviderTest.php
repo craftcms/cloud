@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Bref\LaravelBridge\BrefServiceProvider;
-use Bref\LaravelHealthCheck\BrefHealthCheckServiceProvider;
 use Illuminate\Cache\Events\CacheFailedOver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
@@ -44,9 +43,9 @@ it('caches in memory when the database cache fails', function (): void {
     Event::assertDispatched(CacheFailedOver::class, fn (CacheFailedOver $event) => $event->storeName === 'database');
 });
 
-it('loads Bref only on Craft Cloud', function (bool $onCloud): void {
+it('loads the Bref bridge only on Craft Cloud, and never its health check', function (bool $onCloud): void {
     $this->registerCloud($onCloud);
 
     expect($this->app->getProvider(BrefServiceProvider::class) !== null)->toBe($onCloud)
-        ->and($this->app->getProvider(BrefHealthCheckServiceProvider::class) !== null)->toBe($onCloud);
+        ->and($this->app->getProvider('Bref\\LaravelHealthCheck\\BrefHealthCheckServiceProvider'))->toBeNull();
 })->with(['on Craft Cloud' => true, 'off Craft Cloud' => false]);
