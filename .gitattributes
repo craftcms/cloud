@@ -1,11 +1,15 @@
 /.github/ export-ignore
-/.husky/ export-ignore
 
 /.gitattributes export-ignore
 /.gitignore export-ignore
 /composer.lock export-ignore
-/mago.toml export-ignore
-/package-lock.json export-ignore
-/package.json export-ignore
+/phpstan.neon export-ignore
+/pint.json export-ignore
 /phpunit.xml.dist export-ignore
 /tests/ export-ignore
+/.agents/ export-ignore
+/.amp/ export-ignore
+/AGENTS.md export-ignore
+/CHANGELOG.md export-ignore
+/testbench.yaml export-ignore
+/workbench/ export-ignore

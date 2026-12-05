@@ -1,54 +1,74 @@
 {
-  "minimum-stability": "dev",
   "name": "craftcms/cloud",
   "description": "Run Craft CMS on Craft Cloud.",
   "license": "proprietary",
   "type": "library",
   "require": {
-    "ext-curl": "*",
+    "php": "^8.5",
     "bref/bref": "^3",
-    "bref/extra-php-extensions": "^3",
-    "bref/laravel-bridge": "^3.0",
-    "craftcms/cms": "^6",
-    "symfony/process": "^7.4.5 || ^8.0.5"
+    "bref/laravel-bridge": "^3.1.7",
+    "craftcms/cms": "^6.0.0-beta.3"
   },
   "require-dev": {
-    "carthage-software/mago": "^1.1.0",
-    "pestphp/pest": "^4.0"
+    "larastan/larastan": "^3.13",
+    "laravel/pint": "^1.22",
+    "orchestra/testbench": "^11.0",
+    "pestphp/pest": "^5.0",
+    "phpstan/phpstan": "^2.1"
   },
   "scripts": {
-    "lint": "mago lint --minimum-fail-level=warning && mago format --check",
-    "fix": "mago lint --fix --format-after-fix && mago format",
-    "test": [
+    "phpstan": "phpstan --memory-limit=1G",
+    "tests": [
       "Composer\\Config::disableProcessTimeout",
       "./vendor/bin/pest --compact"
+    ],
+    "post-autoload-dump": [
+      "@clear",
+      "@prepare"
+    ],
+    "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi",
+    "prepare": "@php vendor/bin/testbench package:discover --ansi",
+    "build": [
+      "@php vendor/bin/testbench package:create-sqlite-db --ansi",
+      "@php vendor/bin/testbench workbench:build --ansi"
+    ],
+    "serve": [
+      "Composer\\Config::disableProcessTimeout",
+      "@build",
+      "@php vendor/bin/testbench serve --ansi"
+    ],
+    "ci": [
+      "@php vendor/bin/pint --parallel",
+      "@phpstan",
+      "@tests"
     ]
   },
+  "minimum-stability": "beta",
+  "prefer-stable": true,
   "autoload": {
     "psr-4": {
-      "craft\\cloud\\": "src/"
+      "CraftCms\\Cloud\\": "src/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "craft\\cloud\\tests\\": "tests/"
-    },
-    "files": [
-      "tests/Support/functions.php"
-    ]
+      "CraftCms\\Cloud\\Tests\\": "tests/"
+    }
   },
-  "prefer-stable": true,
   "config": {
     "allow-plugins": {
-      "carthage-software/mago": true,
       "craftcms/plugin-installer": false,
       "pestphp/pest-plugin": true
+    },
+    "sort-packages": true,
+    "platform": {
+      "php": "8.5"
     }
   },
   "extra": {
     "laravel": {
       "providers": [
-        "craft\\cloud\\CloudServiceProvider"
+        "CraftCms\\Cloud\\CloudServiceProvider"
       ]
     }
   }

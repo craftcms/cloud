@@ -2,116 +2,35 @@
 
 declare(strict_types=1);
 
-namespace craft\cloud\tests;
+namespace CraftCms\Cloud\Tests;
 
-use craft\cloud\CloudServiceProvider;
-use craft\cloud\tests\Support\DnsRecords;
-use Illuminate\Config\Repository;
-use Illuminate\Container\Container;
-use Illuminate\Support\Facades\Facade;
-use PHPUnit\Framework\TestCase as BaseTestCase;
+use CraftCms\Cloud\CloudServiceProvider;
+use CraftCms\Cms\Providers\CraftServiceProvider;
+use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    private const SERVER_KEYS = [
-        'CRAFT_CLOUD',
-        'CRAFT_CLOUD_CACHE_SRV',
-        'CRAFT_CLOUD_SQS_URL',
-    ];
-
-    protected Container $app;
-
-    protected Repository $config;
-
-    private array $serverValues = [];
-
-    protected function setUp(): void
+    /**
+     * Registers Cloud's provider again, on or off Lambda, over the config a test has set.
+     */
+    protected function registerCloud(bool $onLambda): void
     {
-        parent::setUp();
-
-        $this->serverValues = [];
-
-        foreach (self::SERVER_KEYS as $key) {
-            if (array_key_exists($key, $_SERVER)) {
-                $this->serverValues[$key] = $_SERVER[$key];
-            }
-
-            unset($_SERVER[$key]);
+        if ($onLambda) {
+            $_SERVER['AWS_LAMBDA_RUNTIME_API'] = '127.0.0.1:9001';
         }
 
-        DnsRecords::reset();
-
-        $this->app = new Container();
-        $this->config = new Repository([
-            'cache' => [
-                'default' => 'array',
-                'stores' => [
-                    'array' => [
-                        'driver' => 'array',
-                    ],
-                    'database' => [
-                        'driver' => 'database',
-                    ],
-                ],
-            ],
-            'database' => [
-                'redis' => [],
-            ],
-            'logging' => [
-                'default' => 'stack',
-                'channels' => [
-                    'stack' => [
-                        'driver' => 'stack',
-                        'channels' => ['single'],
-                    ],
-                    'stderr' => [
-                        'driver' => 'monolog',
-                    ],
-                    'emergency' => [
-                        'path' => '/var/task/storage/logs/laravel.log',
-                    ],
-                ],
-            ],
-            'queue' => [
-                'default' => 'sync',
-                'connections' => [
-                    'sync' => [
-                        'driver' => 'sync',
-                    ],
-                ],
-            ],
-        ]);
-
-        $this->app->instance('config', $this->config);
-
-        Facade::clearResolvedInstances();
-        Facade::setFacadeApplication($this->app);
-    }
-
-    protected function tearDown(): void
-    {
-        foreach (self::SERVER_KEYS as $key) {
-            unset($_SERVER[$key]);
+        try {
+            $this->app->register(CloudServiceProvider::class, force: true);
+        } finally {
+            unset($_SERVER['AWS_LAMBDA_RUNTIME_API']);
         }
-
-        foreach ($this->serverValues as $key => $value) {
-            $_SERVER[$key] = $value;
-        }
-
-        DnsRecords::reset();
-        Facade::clearResolvedInstances();
-        Facade::setFacadeApplication(null);
-
-        parent::tearDown();
     }
 
-    protected function registerProvider(): void
+    protected function getPackageProviders($app): array
     {
-        new CloudServiceProvider($this->app)->register();
-    }
-
-    protected function server(string $key, string $value): void
-    {
-        $_SERVER[$key] = $value;
+        return [
+            CraftServiceProvider::class,
+            CloudServiceProvider::class,
+        ];
     }
 }
