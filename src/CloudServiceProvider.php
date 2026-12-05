@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cloud;
 
+use Bref\LaravelBridge\BrefServiceProvider;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 
@@ -11,10 +12,12 @@ class CloudServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Same Lambda check as bref/laravel-bridge
-        if (! isset($_SERVER['AWS_LAMBDA_RUNTIME_API'])) {
+        if (! filter_var($_SERVER['CRAFT_CLOUD'] ?? false, FILTER_VALIDATE_BOOL)) {
             return;
         }
+
+        // composer.json keeps the bridge out of package discovery, so it only loads on Craft Cloud
+        $this->app->register(BrefServiceProvider::class);
 
         $this->configureCache();
         $this->configureLogging();

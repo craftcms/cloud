@@ -11,18 +11,18 @@ use Orchestra\Testbench\TestCase as BaseTestCase;
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Registers Cloud's provider again, on or off Lambda, over the config a test has set.
+     * Registers Cloud's provider again, on or off Craft Cloud, over the config a test has set.
      */
-    protected function registerCloud(bool $onLambda): void
+    protected function registerCloud(bool $onCloud): void
     {
-        if ($onLambda) {
-            $_SERVER['AWS_LAMBDA_RUNTIME_API'] = '127.0.0.1:9001';
+        if ($onCloud) {
+            $_SERVER['CRAFT_CLOUD'] = '1';
         }
 
         try {
             $this->app->register(CloudServiceProvider::class, force: true);
         } finally {
-            unset($_SERVER['AWS_LAMBDA_RUNTIME_API']);
+            unset($_SERVER['CRAFT_CLOUD']);
         }
     }
 

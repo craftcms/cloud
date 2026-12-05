@@ -69,6 +69,10 @@
     "laravel": {
       "providers": [
         "CraftCms\\Cloud\\CloudServiceProvider"
+      ],
+      "dont-discover": [
+        "bref/laravel-bridge",
+        "bref/laravel-health-check"
       ]
     }
   }

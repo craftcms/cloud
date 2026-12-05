@@ -4,6 +4,11 @@ laravel: '@testbench'
 providers:
   - CraftCms\Cloud\CloudServiceProvider
 
+# Mirrors composer.json's dont-discover, which Testbench doesn't read for the root package.
+dont-discover:
+  - bref/laravel-bridge
+  - bref/laravel-health-check
+
 workbench:
   start: /admin
   install: false
