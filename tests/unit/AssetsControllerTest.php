@@ -122,6 +122,98 @@ class AssetsControllerTest extends Unit
         }
     }
 
+    public function testGetUploadUrlRejectsDisallowedExtension(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($this->never())->method('findFolder');
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams(['filename' => 'test.php', 'folderId' => 1]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson', 'requirePostRequest'])
+            ->getMock();
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('“php” is not an allowed file extension.');
+
+        try {
+            $controller->actionGetUploadUrl();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
+    public function testCreateAssetRejectsDisallowedExtension(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($this->never())->method('findFolder');
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams([
+            'filename' => 'upload.php',
+            'originalFilename' => 'test.php',
+            'targetFilename' => 'upload.php',
+            'folderId' => 1,
+        ]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson'])
+            ->getMock();
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessage('“php” is not an allowed file extension.');
+
+        try {
+            $controller->actionCreateAsset();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
+    public function testCreateAssetAllowsUppercaseAllowedExtension(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $folder = new VolumeFolder(['id' => 1]);
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($this->once())->method('findFolder')->with(['id' => 1])->willReturn($folder);
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams([
+            'filename' => 'upload.JPG',
+            'originalFilename' => 'Test.JPG',
+            'targetFilename' => 'Test.JPG',
+            'folderId' => 1,
+        ]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson', 'requireVolumePermissionByFolder'])
+            ->getMock();
+        $controller->expects($this->once())
+            ->method('requireVolumePermissionByFolder')
+            ->with('saveAssets', $folder)
+            ->willThrowException(new ForbiddenHttpException());
+
+        $this->expectException(ForbiddenHttpException::class);
+
+        try {
+            $controller->actionCreateAsset();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
     public function testVolumeSubpathReturnsEmptyStringOnCraft4(): void
     {
         $volume = new Volume();
