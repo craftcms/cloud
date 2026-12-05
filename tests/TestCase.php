@@ -21,6 +21,7 @@ abstract class TestCase extends BaseTestCase
      * Environment variables cleared before each test and restored after it.
      */
     private const ENV_KEYS = [
+        'AWS_LAMBDA_RUNTIME_API',
         'LOG_CHANNEL',
         'SESSION_DRIVER',
     ];

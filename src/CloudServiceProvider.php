@@ -13,6 +13,11 @@ class CloudServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // Same Lambda check as bref/laravel-bridge
+        if (! isset($_SERVER['AWS_LAMBDA_RUNTIME_API'])) {
+            return;
+        }
+
         $this->configureCache();
         $this->configureLogging();
         $this->configureSession();
