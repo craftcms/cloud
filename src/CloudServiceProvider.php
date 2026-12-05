@@ -38,24 +38,15 @@ class CloudServiceProvider extends ServiceProvider
         Config::set('logging.default', 'stderr');
     }
 
-    /**
-     * Settings that follow from how Craft Cloud runs Craft, whatever the project configures.
-     */
     private function configureCraft(): void
     {
         $this->callAfterResolving(GeneralConfig::class, function (GeneralConfig $config): void {
-            // Craft Cloud deploys updates and backs up databases itself
             $config->allowUpdates(false);
-
-            // IDE helper files are for development, and the image is read-only
             $config->ideHelperEnabled(false);
             $config->backups->command(false)->restoreCommand(false)->onUpdate(false);
-
-            // The worker function runs jobs as SQS delivers them, so control panel requests mustn't run `queue:work`
             $config->queue->runAutomatically(false);
         });
 
-        // The image is read-only: project config YAML comes from the repository
         $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));
     }
 

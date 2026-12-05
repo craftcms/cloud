@@ -29,7 +29,6 @@ final class RecordingJob implements ShouldQueue
 }
 
 beforeEach(function (): void {
-    // Set by Lambda, and by Craft Cloud on every function
     $_SERVER['LAMBDA_TASK_ROOT'] = base_path();
     $_SERVER['QUEUE_CONNECTION'] = 'sqs';
     $_SERVER['SQS_QUEUE'] = QUEUE_URL;
@@ -64,7 +63,6 @@ it("runs Craft's queued jobs with Bref's QueueHandler on Craft Cloud", function 
 
     RecordingJob::dispatch('hello');
 
-    // SQS invokes the worker function with the message it was sent
     $this->app->make(QueueHandler::class)->handleSqs(new SqsEvent(['Records' => [[
         'eventSource' => 'aws:sqs',
         'eventSourceARN' => 'arn:aws:sqs:us-east-1:123456789012:jobs',
