@@ -109,7 +109,7 @@ class Disks
             'use_path_style_endpoint' => $endpoint !== null,
             'root' => $environmentId.'/'.trim($root, '/'),
             // Laravel appends the root and prefix to S3 disks' URLs
-            'url' => rtrim(self::env('CRAFT_CLOUD_CDN_BASE_URL') ?? 'https://cdn.craft.cloud', '/'),
+            'url' => self::env('CRAFT_CLOUD_CDN_BASE_URL') ?? 'https://cdn.craft.cloud',
         ];
     }
 

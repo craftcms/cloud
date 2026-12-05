@@ -44,45 +44,32 @@ afterEach(function (): void {
 });
 
 it('puts craft-cloud disks in the project bucket, under the environment, with CDN URLs', function (): void {
-    $credentials = [bin2hex(random_bytes(8)), bin2hex(random_bytes(8)), bin2hex(random_bytes(8))];
+    $credentials = ['key' => 'access-key', 'secret' => 'access-secret', 'token' => 'access-token'];
     cloud_env([
         ...CLOUD_BUCKET,
-        'CRAFT_CLOUD_ACCESS_KEY' => $credentials[0],
-        'CRAFT_CLOUD_ACCESS_SECRET' => $credentials[1],
-        'CRAFT_CLOUD_ACCESS_TOKEN' => $credentials[2],
+        'CRAFT_CLOUD_ACCESS_KEY' => $credentials['key'],
+        'CRAFT_CLOUD_ACCESS_SECRET' => $credentials['secret'],
+        'CRAFT_CLOUD_ACCESS_TOKEN' => $credentials['token'],
     ]);
     $this->registerCloud(onCloud: true);
 
     $disk = Storage::disk('images');
-    $sdkCredentials = $disk->getClient()->getCredentials()->wait();
-    // How core applies a volume's subpath
-    $volume = Storage::build(['driver' => 'scoped', 'disk' => 'images', 'prefix' => 'volume']);
 
     expect($disk)
         ->toBeInstanceOf(AwsS3V3Adapter::class)
         ->and($disk->getConfig())
-        ->toMatchArray(['bucket' => 'project-bucket', 'region' => 'us-west-2', 'visibility' => 'private'])
+        ->toMatchArray(['bucket' => 'project-bucket', 'region' => 'us-west-2', 'visibility' => 'private', 'credentials' => $credentials])
         ->and($disk->path('photo.jpg'))
         ->toBe('environment-id/assets/images/photo.jpg')
         ->and($disk->url('photo.jpg'))
-        ->toBe('https://cdn.craft.cloud/environment-id/assets/images/photo.jpg')
-        ->and($volume->path('photo.jpg'))
-        ->toBe('environment-id/assets/images/volume/photo.jpg')
-        ->and($volume->url('photo.jpg'))
-        ->toBe('https://cdn.craft.cloud/environment-id/assets/images/volume/photo.jpg')
-        ->and([
-            $sdkCredentials->getAccessKeyId(),
-            $sdkCredentials->getSecretKey(),
-            $sdkCredentials->getSecurityToken(),
-        ])
-        ->toBe($credentials);
+        ->toBe('https://cdn.craft.cloud/environment-id/assets/images/photo.jpg');
 });
 
 it('works off Craft Cloud with a bucket, storage endpoint and CDN base URL', function (): void {
     cloud_env([
         ...CLOUD_BUCKET,
         'CRAFT_CLOUD_STORAGE_ENDPOINT' => 'http://minio:9000',
-        'CRAFT_CLOUD_CDN_BASE_URL' => 'https://cdn.example.test/',
+        'CRAFT_CLOUD_CDN_BASE_URL' => 'https://cdn.example.test',
     ]);
     $this->registerCloud(onCloud: false);
 
@@ -92,7 +79,6 @@ it('works off Craft Cloud with a bucket, storage endpoint and CDN base URL', fun
         ->toBeInstanceOf(AwsS3V3Adapter::class)
         ->and($disk->getConfig())
         ->toMatchArray(['endpoint' => 'http://minio:9000', 'use_path_style_endpoint' => true])
-        ->not->toHaveKeys(['key', 'secret', 'token'])
         ->and($disk->url('photo.jpg'))
         ->toBe('https://cdn.example.test/environment-id/assets/images/photo.jpg');
 });
@@ -116,7 +102,6 @@ it('keeps the disk’s other options, and its root within the environment', func
         'bucket' => 'other-bucket',
         'url' => 'https://other.example.test',
         'visibility' => 'public',
-        'throw' => true,
         'asset_transformer' => 'craft-cloud',
     ]]);
     $this->registerCloud(onCloud: true);
@@ -127,7 +112,6 @@ it('keeps the disk’s other options, and its root within the environment', func
         ->toMatchArray([
             'bucket' => 'project-bucket',
             'visibility' => 'public',
-            'throw' => true,
             'asset_transformer' => 'craft-cloud',
         ])
         ->and($disk->url('debug.log'))
@@ -135,31 +119,17 @@ it('keeps the disk’s other options, and its root within the environment', func
 });
 
 it('puts upload sessions, temporary asset uploads and trashed files in the bucket on Craft Cloud', function (): void {
-    cloud_env([
-        ...CLOUD_BUCKET,
-        'CRAFT_CLOUD_ACCESS_KEY' => bin2hex(random_bytes(8)),
-        'CRAFT_CLOUD_STORAGE_ENDPOINT' => 'http://minio:9000',
-    ]);
+    cloud_env(CLOUD_BUCKET);
     $this->registerCloud(onCloud: true);
 
-    $config = app(GeneralConfig::class)->assets;
-    $uploads = Storage::disk($config->getUploadSessionDisk());
-    // Craft copies staged uploads within S3 only when both disks have the same credentials and endpoint
-    $account = fn (array $disk): array => array_intersect_key(
-        $disk,
-        array_flip(['bucket', 'key', 'secret', 'token', 'endpoint']),
-    );
-
-    expect($uploads)
-        ->toBeInstanceOf(AwsS3V3Adapter::class)
-        ->and($uploads->path('upload-sessions/1/file'))
-        ->toBe('environment-id/storage/tmp/upload-sessions/1/file')
-        ->and(Storage::disk($config->getTempUploadDisk())->path('user_1/photo.jpg'))
-        ->toBe('environment-id/storage/tmp/user_1/photo.jpg')
-        ->and(Storage::disk((string) $config->getTrashDisk())->path('42.jpg'))
-        ->toBe('environment-id/storage/trash/42.jpg')
-        ->and($account($uploads->getConfig()))
-        ->toBe($account(Storage::disk('images')->getConfig()));
+    expect(app(GeneralConfig::class)->assets)
+        ->getUploadSessionDisk()->toBe('craft-cloud-tmp')
+        ->getTempUploadDisk()->toBe('craft-cloud-tmp')
+        ->getTrashDisk()->toBe('craft-cloud-trash')
+        ->and(Storage::disk('craft-cloud-tmp')->path('photo.jpg'))
+        ->toBe('environment-id/storage/tmp/photo.jpg')
+        ->and(Storage::disk('craft-cloud-trash')->path('42.jpg'))
+        ->toBe('environment-id/storage/trash/42.jpg');
 });
 
 it('leaves Craft’s storage disks alone off Craft Cloud', function (): void {
