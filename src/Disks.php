@@ -27,8 +27,11 @@ class Disks
 {
     public const string DRIVER = 'craft-cloud';
 
-    /** Upload sessions and temporary asset uploads on Lambda. */
+    /** Upload sessions and temporary asset uploads on Craft Cloud. */
     public const string TMP = 'craft-cloud-tmp';
+
+    /** Soft-deleted assets' files on Craft Cloud, until garbage collection deletes them. */
+    public const string TRASH = 'craft-cloud-trash';
 
     public static function extend(Container $app): void
     {
@@ -41,19 +44,24 @@ class Disks
     }
 
     /**
-     * Stages upload sessions and temporary asset uploads in the bucket, unless the project chose disks for them,
-     * since the function's own disk doesn't outlive an invocation. Core redefines its own `craft-tmp` and
-     * `craft-asset-temp` disks when it boots, so this changes Craft's settings rather than those disks.
+     * Points Craft's own storage at the bucket, since the function's disk doesn't outlive an invocation: upload
+     * sessions and temporary asset uploads go to `craft-cloud-tmp`, and soft-deleted assets' files to
+     * `craft-cloud-trash`, so they can be restored. Settings and disks the project chose are left alone. Core
+     * redefines its own `craft-tmp` and `craft-asset-temp` disks when it boots, so this changes Craft's settings
+     * rather than those disks.
      */
-    public static function stageUploads(Container $app): void
+    public static function configureCraftStorage(Container $app): void
     {
-        if (! Config::has('filesystems.disks.'.self::TMP)) {
-            Config::set('filesystems.disks.'.self::TMP, ['driver' => self::DRIVER, 'root' => 'storage/tmp']);
+        foreach ([self::TMP => 'storage/tmp', self::TRASH => 'storage/trash'] as $disk => $root) {
+            if (! Config::has('filesystems.disks.'.$disk)) {
+                Config::set('filesystems.disks.'.$disk, ['driver' => self::DRIVER, 'root' => $root]);
+            }
         }
 
         self::afterResolving($app, GeneralConfig::class, static function (GeneralConfig $config): void {
             $config->assets->uploadSessionDisk ??= self::TMP;
             $config->assets->tempUploadDisk ??= self::TMP;
+            $config->assets->trashDisk ??= self::TRASH;
         });
     }
 

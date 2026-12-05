@@ -78,7 +78,7 @@ it('puts craft-cloud disks in the project bucket, under the environment, with CD
         ->toBe($credentials);
 });
 
-it('works off Lambda with a bucket, storage endpoint and CDN base URL', function (): void {
+it('works off Craft Cloud with a bucket, storage endpoint and CDN base URL', function (): void {
     cloud_env([
         ...CLOUD_BUCKET,
         'CRAFT_CLOUD_STORAGE_ENDPOINT' => 'http://minio:9000',
@@ -134,7 +134,7 @@ it('keeps the disk’s other options, and its root within the environment', func
         ->toBe('https://cdn.craft.cloud/environment-id/storage/debug.log');
 });
 
-it('stages upload sessions and temporary asset uploads in the bucket on Lambda', function (): void {
+it('puts upload sessions, temporary asset uploads and trashed files in the bucket on Craft Cloud', function (): void {
     cloud_env([
         ...CLOUD_BUCKET,
         'CRAFT_CLOUD_ACCESS_KEY' => bin2hex(random_bytes(8)),
@@ -156,29 +156,34 @@ it('stages upload sessions and temporary asset uploads in the bucket on Lambda',
         ->toBe('environment-id/storage/tmp/upload-sessions/1/file')
         ->and(Storage::disk($config->getTempUploadDisk())->path('user_1/photo.jpg'))
         ->toBe('environment-id/storage/tmp/user_1/photo.jpg')
+        ->and(Storage::disk((string) $config->getTrashDisk())->path('42.jpg'))
+        ->toBe('environment-id/storage/trash/42.jpg')
         ->and($account($uploads->getConfig()))
         ->toBe($account(Storage::disk('images')->getConfig()));
 });
 
-it('leaves upload disks to Craft off Lambda', function (): void {
+it('leaves Craft’s storage disks alone off Craft Cloud', function (): void {
     cloud_env(CLOUD_BUCKET);
     $this->registerCloud(onCloud: false);
 
-    expect(config('filesystems.disks.craft-cloud-tmp'))
-        ->toBeNull()
+    expect(config()->getMany(['filesystems.disks.craft-cloud-tmp', 'filesystems.disks.craft-cloud-trash']))
+        ->each->toBeNull()
         ->and(app(GeneralConfig::class)->assets)
         ->getUploadSessionDisk()->toBe('craft-tmp')
-        ->getTempUploadDisk()->toBe('craft-asset-temp');
+        ->getTempUploadDisk()->toBe('craft-asset-temp')
+        ->getTrashDisk()->toBeNull();
 });
 
-it('leaves upload disks the project has chosen alone', function (): void {
+it('leaves storage disks the project has chosen alone', function (): void {
     cloud_env(CLOUD_BUCKET);
     $config = app(GeneralConfig::class)->assets;
     $config->uploadSessionDisk = 'project-uploads';
     $config->tempUploadDisk = 'project-temp';
+    $config->trashDisk = 'project-trash';
     $this->registerCloud(onCloud: true);
 
     expect($config)
         ->getUploadSessionDisk()->toBe('project-uploads')
-        ->getTempUploadDisk()->toBe('project-temp');
+        ->getTempUploadDisk()->toBe('project-temp')
+        ->getTrashDisk()->toBe('project-trash');
 });

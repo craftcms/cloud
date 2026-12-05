@@ -39,6 +39,6 @@ class CloudServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));
 
-        Disks::stageUploads($this->app);
+        Disks::configureCraftStorage($this->app);
     }
 }
