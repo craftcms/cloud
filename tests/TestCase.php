@@ -6,74 +6,24 @@ namespace CraftCms\Cloud\Tests;
 
 use CraftCms\Cloud\CloudServiceProvider;
 use CraftCms\Cms\Providers\CraftServiceProvider;
-use Monolog\Handler\NullHandler;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
-/**
- * Boots a real Laravel app with Craft's and Cloud's service providers.
- *
- * Cloud's provider reads the function's environment when it registers, so tests set environment variables with
- * {@see self::boot()}, which then recreates the app.
- */
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * Environment variables cleared before each test and restored after it.
+     * Registers Cloud's provider again, on or off Lambda, over the config a test has set.
      */
-    private const ENV_KEYS = [
-        'AWS_LAMBDA_RUNTIME_API',
-        'LOG_CHANNEL',
-        'SESSION_DRIVER',
-    ];
-
-    /** @var array<string, string|false> */
-    private array $originalEnv = [];
-
-    protected function setUp(): void
+    protected function registerCloud(bool $onLambda): void
     {
-        foreach (self::ENV_KEYS as $key) {
-            $this->originalEnv[$key] = getenv($key);
-            $this->unsetEnv($key);
+        if ($onLambda) {
+            $_SERVER['AWS_LAMBDA_RUNTIME_API'] = '127.0.0.1:9001';
         }
 
-        parent::setUp();
-    }
-
-    protected function tearDown(): void
-    {
-        parent::tearDown();
-
-        foreach ($this->originalEnv as $key => $value) {
-            $value === false ? $this->unsetEnv($key) : $this->setEnv($key, $value);
+        try {
+            $this->app->register(CloudServiceProvider::class, force: true);
+        } finally {
+            unset($_SERVER['AWS_LAMBDA_RUNTIME_API']);
         }
-    }
-
-    /**
-     * Sets environment variables and recreates the app, so providers register with them.
-     *
-     * @param  array<string, string>  $env
-     */
-    protected function boot(array $env = []): void
-    {
-        foreach ($env as $key => $value) {
-            $this->setEnv($key, $value);
-        }
-
-        $this->refreshApplication();
-    }
-
-    protected function defineEnvironment($app): void
-    {
-        // Craft logs that it isn't installed on every boot, and the provider sends logs to stderr. Keep that out of
-        // test output.
-        $app['config']->set('logging.channels.stderr', [
-            'driver' => 'monolog',
-            'handler' => NullHandler::class,
-        ]);
-        $app['config']->set('logging.channels.stack', [
-            'driver' => 'monolog',
-            'handler' => NullHandler::class,
-        ]);
     }
 
     protected function getPackageProviders($app): array
@@ -82,18 +32,5 @@ abstract class TestCase extends BaseTestCase
             CraftServiceProvider::class,
             CloudServiceProvider::class,
         ];
-    }
-
-    private function setEnv(string $key, string $value): void
-    {
-        $_SERVER[$key] = $value;
-        $_ENV[$key] = $value;
-        putenv("{$key}={$value}");
-    }
-
-    private function unsetEnv(string $key): void
-    {
-        unset($_SERVER[$key], $_ENV[$key]);
-        putenv($key);
     }
 }

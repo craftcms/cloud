@@ -2,34 +2,42 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\Events\CacheFailedOver;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
+
+beforeEach(fn () => config([
+    'cache.default' => 'file',
+    'logging.default' => 'daily',
+    'session.driver' => 'file',
+]));
+
 it('leaves the project config alone outside Lambda', function (): void {
-    $this->boot(['LOG_CHANNEL' => 'daily', 'SESSION_DRIVER' => 'file']);
+    $this->registerCloud(onLambda: false);
 
-    expect(config('logging.default'))->toBe('daily')
-        ->and(config('session.driver'))->toBe('file')
-        ->and(config('cache.stores'))->not->toHaveKey('craft-cloud-failover');
+    expect(config()->getMany(['cache.default', 'logging.default', 'session.driver']))->toBe([
+        'cache.default' => 'file',
+        'logging.default' => 'daily',
+        'session.driver' => 'file',
+    ]);
 });
 
-it('sends logs to stderr, whatever the project chose', function (): void {
-    $this->boot(['AWS_LAMBDA_RUNTIME_API' => '127.0.0.1:9001', 'LOG_CHANNEL' => 'daily']);
+it('overrides the cache, logs and sessions on Lambda', function (): void {
+    $this->registerCloud(onLambda: true);
 
-    expect(config('logging.default'))->toBe('stderr');
+    expect(config()->getMany(['cache.default', 'logging.default', 'session.driver']))->toBe([
+        'cache.default' => 'failover',
+        'logging.default' => 'stderr',
+        'session.driver' => 'database',
+    ]);
 });
 
-it('uses database sessions, whatever the project chose', function (): void {
-    $this->boot(['AWS_LAMBDA_RUNTIME_API' => '127.0.0.1:9001', 'SESSION_DRIVER' => 'file']);
+it('caches in memory when the database cache fails', function (): void {
+    Event::fake([CacheFailedOver::class]);
+    $this->registerCloud(onLambda: true);
 
-    expect(config('session.driver'))->toBe('database');
-});
+    Cache::put('key', 'value');
 
-it('falls back from the database cache to memory', function (): void {
-    $this->boot(['AWS_LAMBDA_RUNTIME_API' => '127.0.0.1:9001']);
-
-    expect(config('cache.default'))
-        ->toBe('craft-cloud-failover')
-        ->and(config('cache.stores.craft-cloud-failover'))
-        ->toBe([
-            'driver' => 'failover',
-            'stores' => ['database', 'array'],
-        ]);
+    expect(Cache::get('key'))->toBe('value');
+    Event::assertDispatched(CacheFailedOver::class, fn (CacheFailedOver $event) => $event->storeName === 'database');
 });

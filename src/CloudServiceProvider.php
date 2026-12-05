@@ -9,8 +9,6 @@ use Illuminate\Support\ServiceProvider;
 
 class CloudServiceProvider extends ServiceProvider
 {
-    private const CACHE_FAILOVER_STORE = 'craft-cloud-failover';
-
     public function register(): void
     {
         // Same Lambda check as bref/laravel-bridge
@@ -25,11 +23,8 @@ class CloudServiceProvider extends ServiceProvider
 
     private function configureCache(): void
     {
-        Config::set('cache.default', self::CACHE_FAILOVER_STORE);
-        Config::set('cache.stores.'.self::CACHE_FAILOVER_STORE, [
-            'driver' => 'failover',
-            'stores' => ['database', 'array'],
-        ]);
+        // Laravel's own store: the database, then memory
+        Config::set('cache.default', 'failover');
     }
 
     private function configureLogging(): void
