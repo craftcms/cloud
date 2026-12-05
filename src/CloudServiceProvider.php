@@ -11,6 +11,8 @@ class CloudServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Disks::extend($this->app);
+
         // Same Lambda check as bref/laravel-bridge
         if (! isset($_SERVER['AWS_LAMBDA_RUNTIME_API'])) {
             return;
@@ -19,6 +21,7 @@ class CloudServiceProvider extends ServiceProvider
         $this->configureCache();
         $this->configureLogging();
         $this->configureSession();
+        Disks::stageUploads($this->app);
     }
 
     private function configureCache(): void
