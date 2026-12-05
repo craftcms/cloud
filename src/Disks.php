@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace craft\cloud;
+namespace CraftCms\Cloud;
 
 use CraftCms\Cms\Config\GeneralConfig;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
 /**
@@ -26,15 +27,16 @@ class Disks
 {
     public const string DRIVER = 'craft-cloud';
 
-    /** Upload sessions and temporary asset uploads on Craft Cloud. */
+    /** Upload sessions and temporary asset uploads on Lambda. */
     public const string TMP = 'craft-cloud-tmp';
 
     public static function extend(Container $app): void
     {
         self::afterResolving($app, 'filesystem', static function (FilesystemManager $manager): void {
-            $manager->extend(self::DRIVER, static fn(mixed $app, array $config) => $manager->build(Disks::config(
-                $config,
-            )));
+            $manager->extend(
+                self::DRIVER,
+                fn (mixed $app, array $config) => $manager->build(Disks::config($config)),
+            );
         });
     }
 
@@ -45,43 +47,47 @@ class Disks
      */
     public static function stageUploads(Container $app): void
     {
-        if (!Config::has('filesystems.disks.' . self::TMP)) {
-            Config::set('filesystems.disks.' . self::TMP, ['driver' => self::DRIVER, 'root' => 'storage/tmp']);
+        if (! Config::has('filesystems.disks.'.self::TMP)) {
+            Config::set('filesystems.disks.'.self::TMP, ['driver' => self::DRIVER, 'root' => 'storage/tmp']);
         }
 
         self::afterResolving($app, GeneralConfig::class, static function (GeneralConfig $config): void {
-            $config->uploadSessionDisk ??= self::TMP;
-            $config->tempAssetUploadDisk ??= self::TMP;
+            $config->assets->uploadSessionDisk ??= self::TMP;
+            $config->assets->tempUploadDisk ??= self::TMP;
         });
     }
 
     /**
      * Returns the `s3` disk config for a `craft-cloud` disk config.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
      */
     public static function config(array $config): array
     {
         $required = [
-            'CRAFT_CLOUD_PROJECT_ID' => $_SERVER['CRAFT_CLOUD_PROJECT_ID'] ?? null,
-            'CRAFT_CLOUD_ENVIRONMENT_ID' => $_SERVER['CRAFT_CLOUD_ENVIRONMENT_ID'] ?? null,
-            'CRAFT_CLOUD_REGION or AWS_REGION' => $_SERVER['CRAFT_CLOUD_REGION'] ?? $_SERVER['AWS_REGION'] ?? null,
+            'CRAFT_CLOUD_PROJECT_ID' => self::env('CRAFT_CLOUD_PROJECT_ID'),
+            'CRAFT_CLOUD_ENVIRONMENT_ID' => self::env('CRAFT_CLOUD_ENVIRONMENT_ID'),
+            'CRAFT_CLOUD_REGION or AWS_REGION' => self::env('CRAFT_CLOUD_REGION') ?? self::env('AWS_REGION'),
         ];
-        $missing = array_keys(array_filter($required, static fn(?string $value): bool => !$value));
+        $missing = array_keys(array_filter($required, static fn (?string $value): bool => $value === null));
 
         if ($missing !== []) {
-            throw new InvalidArgumentException(sprintf('The `craft-cloud` disk driver needs %s to be set.', implode(
-                ', ',
-                $missing,
-            )));
+            throw new InvalidArgumentException(sprintf(
+                'The `craft-cloud` disk driver needs %s to be set.',
+                implode(', ', $missing),
+            ));
         }
 
         [$bucket, $environmentId, $region] = array_values($required);
-        $endpoint = $_SERVER['CRAFT_CLOUD_STORAGE_ENDPOINT'] ?? null;
+        $endpoint = self::env('CRAFT_CLOUD_STORAGE_ENDPOINT');
+        $root = is_string($config['root'] ?? null) ? $config['root'] : 'assets';
 
         // Without an access key, the SDK finds credentials itself, such as the function's role
         $credentials = array_filter([
-            'key' => $_SERVER['CRAFT_CLOUD_ACCESS_KEY'] ?? null,
-            'secret' => $_SERVER['CRAFT_CLOUD_ACCESS_SECRET'] ?? null,
-            'token' => $_SERVER['CRAFT_CLOUD_ACCESS_TOKEN'] ?? null,
+            'key' => self::env('CRAFT_CLOUD_ACCESS_KEY'),
+            'secret' => self::env('CRAFT_CLOUD_ACCESS_SECRET'),
+            'token' => self::env('CRAFT_CLOUD_ACCESS_TOKEN'),
         ]);
 
         return [
@@ -93,14 +99,24 @@ class Disks
             'region' => $region,
             'endpoint' => $endpoint,
             'use_path_style_endpoint' => $endpoint !== null,
-            'root' => $environmentId . '/' . trim($config['root'] ?? 'assets', characters: '/'),
+            'root' => $environmentId.'/'.trim($root, '/'),
             // Laravel appends the root and prefix to S3 disks' URLs
-            'url' => rtrim($_SERVER['CRAFT_CLOUD_CDN_BASE_URL'] ?? 'https://cdn.craft.cloud', characters: '/'),
+            'url' => rtrim(self::env('CRAFT_CLOUD_CDN_BASE_URL') ?? 'https://cdn.craft.cloud', '/'),
         ];
     }
 
     /**
-     * Like {@see \Illuminate\Support\ServiceProvider::callAfterResolving()}, in case something resolved it early.
+     * Returns a variable from the function's environment, or `null` if it's unset or empty.
+     */
+    private static function env(string $name): ?string
+    {
+        $value = $_SERVER[$name] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * Like {@see ServiceProvider::callAfterResolving()}, in case something resolved it early.
      */
     private static function afterResolving(Container $app, string $abstract, callable $callback): void
     {
