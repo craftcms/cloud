@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Released version 1.xxx.y of the Cloud API
+- Released version 3.13.1 of the `craftcms/cloud` package.
   - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-5639-pj65-r44r)
 
 ## 2026-10-08
