@@ -84,11 +84,6 @@
       "name": "craftcms-http-cache",
       "type": "vcs",
       "url": "https://github.com/craftcms/http-cache"
-    },
-    {
-      "name": "craftcms-cms",
-      "type": "vcs",
-      "url": "https://github.com/craftcms/cms"
     }
   ]
 }
