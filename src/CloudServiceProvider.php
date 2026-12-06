@@ -14,6 +14,8 @@ class CloudServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Disks::extend($this->app);
+
         if (! filter_var($_SERVER['CRAFT_CLOUD'] ?? false, FILTER_VALIDATE_BOOL)) {
             return;
         }
@@ -36,5 +38,7 @@ class CloudServiceProvider extends ServiceProvider
         });
 
         $this->callAfterResolving(ProjectConfig::class, fn (ProjectConfig $projectConfig) => $projectConfig->writeYamlAutomatically(false));
+
+        Disks::configureCraftStorage($this->app);
     }
 }
