@@ -989,12 +989,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "aaacab45576ce4fcefcec5674598cd608a3ebd2e"
+                "reference": "2c8fc5d1fee650e403425b22ceaed7f2281dce59"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/aaacab45576ce4fcefcec5674598cd608a3ebd2e",
-                "reference": "aaacab45576ce4fcefcec5674598cd608a3ebd2e",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/2c8fc5d1fee650e403425b22ceaed7f2281dce59",
+                "reference": "2c8fc5d1fee650e403425b22ceaed7f2281dce59",
                 "shasum": ""
             },
             "require": {
@@ -1003,7 +1003,7 @@
                 "composer/semver": "^3.3.2",
                 "craftcms/cms-assets": "self.version",
                 "craftcms/laravel-aliases": "^2.0",
-                "craftcms/laravel-dependency-aware-cache": "^1.2.3",
+                "craftcms/laravel-dependency-aware-cache": "^1.2.4",
                 "craftcms/laravel-ruleset-validation": "^1.1.1",
                 "craftcms/plugin-installer": "~1.6.0",
                 "craftcms/server-check": "~6.0.0",
@@ -1182,8 +1182,8 @@
                 "rss": "https://github.com/craftcms/cms/releases.atom",
                 "source": "https://github.com/craftcms/cms"
             },
-            "time": "2026-12-06T03:37:52+00:00",
-            "published-time": "2026-12-06T12:00:24+00:00"
+            "time": "2026-12-06T12:04:01+00:00",
+            "published-time": "2026-12-06T12:06:20+00:00"
         },
         {
             "name": "craftcms/cms-assets",
