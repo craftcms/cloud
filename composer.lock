@@ -989,12 +989,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "a6b58d90bdfdbf27fa3ecf9ebe465d4041e756ba"
+                "reference": "aaacab45576ce4fcefcec5674598cd608a3ebd2e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/a6b58d90bdfdbf27fa3ecf9ebe465d4041e756ba",
-                "reference": "a6b58d90bdfdbf27fa3ecf9ebe465d4041e756ba",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/aaacab45576ce4fcefcec5674598cd608a3ebd2e",
+                "reference": "aaacab45576ce4fcefcec5674598cd608a3ebd2e",
                 "shasum": ""
             },
             "require": {
@@ -1089,134 +1089,75 @@
             "type": "library",
             "extra": {
                 "laravel": {
-                    "providers": [
-                        "CraftCms\\Cms\\Providers\\CraftServiceProvider"
-                    ],
                     "aliases": {
-                        "Activities": "CraftCms\\Cms\\Support\\Facades\\Activities",
-                        "Addresses": "CraftCms\\Cms\\Support\\Facades\\Addresses",
                         "Ai": "CraftCms\\Cms\\Support\\Facades\\Ai",
-                        "Anchors": "CraftCms\\Cms\\Support\\Facades\\Anchors",
-                        "AssetIndexer": "CraftCms\\Cms\\Support\\Facades\\AssetIndexer",
-                        "Assets": "CraftCms\\Cms\\Support\\Facades\\Assets",
-                        "AuthMethods": "CraftCms\\Cms\\Support\\Facades\\AuthMethods",
-                        "BulkOps": "CraftCms\\Cms\\Support\\Facades\\BulkOps",
-                        "CacheInfo": "CraftCms\\Cms\\Support\\Facades\\CacheInfo",
-                        "Conditions": "CraftCms\\Cms\\Support\\Facades\\Conditions",
-                        "DeltaRegistry": "CraftCms\\Cms\\Support\\Facades\\DeltaRegistry",
-                        "Deprecator": "CraftCms\\Cms\\Support\\Facades\\Deprecator",
-                        "Drafts": "CraftCms\\Cms\\Support\\Facades\\Drafts",
-                        "ElementActions": "CraftCms\\Cms\\Support\\Facades\\ElementActions",
-                        "ElementActivity": "CraftCms\\Cms\\Support\\Facades\\ElementActivity",
-                        "ElementCaches": "CraftCms\\Cms\\Support\\Facades\\ElementCaches",
-                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters",
-                        "ElementSources": "CraftCms\\Cms\\Support\\Facades\\ElementSources",
-                        "Elements": "CraftCms\\Cms\\Support\\Facades\\Elements",
-                        "Entries": "CraftCms\\Cms\\Support\\Facades\\Entries",
-                        "EntryTypes": "CraftCms\\Cms\\Support\\Facades\\EntryTypes",
-                        "Fields": "CraftCms\\Cms\\Support\\Facades\\Fields",
-                        "Folders": "CraftCms\\Cms\\Support\\Facades\\Folders",
                         "Gql": "CraftCms\\Cms\\Support\\Facades\\Gql",
-                        "HtmlSanitizers": "CraftCms\\Cms\\Support\\Facades\\HtmlSanitizers",
-                        "HtmlStack": "CraftCms\\Cms\\Support\\Facades\\HtmlStack",
                         "I18N": "CraftCms\\Cms\\Support\\Facades\\I18N",
-                        "ImageTransforms": "CraftCms\\Cms\\Support\\Facades\\ImageTransforms",
-                        "Images": "CraftCms\\Cms\\Support\\Facades\\Images",
-                        "InputNamespace": "CraftCms\\Cms\\Support\\Facades\\InputNamespace",
-                        "JobProgress": "CraftCms\\Cms\\Support\\Facades\\JobProgress",
-                        "Markdown": "CraftCms\\Cms\\Support\\Facades\\Markdown",
-                        "OAuth": "CraftCms\\Cms\\Support\\Facades\\OAuth",
                         "Path": "CraftCms\\Cms\\Support\\Facades\\Path",
-                        "Plugins": "CraftCms\\Cms\\Support\\Facades\\Plugins",
-                        "ProjectConfig": "CraftCms\\Cms\\Support\\Facades\\ProjectConfig",
-                        "ResponseHeaders": "CraftCms\\Cms\\Support\\Facades\\ResponseHeaders",
-                        "Revisions": "CraftCms\\Cms\\Support\\Facades\\Revisions",
+                        "Twig": "CraftCms\\Cms\\Support\\Facades\\Twig",
+                        "OAuth": "CraftCms\\Cms\\Support\\Facades\\OAuth",
+                        "Sites": "CraftCms\\Cms\\Support\\Facades\\Sites",
+                        "Users": "CraftCms\\Cms\\Support\\Facades\\Users",
+                        "Assets": "CraftCms\\Cms\\Support\\Facades\\Assets",
+                        "Drafts": "CraftCms\\Cms\\Support\\Facades\\Drafts",
+                        "Fields": "CraftCms\\Cms\\Support\\Facades\\Fields",
+                        "Images": "CraftCms\\Cms\\Support\\Facades\\Images",
                         "Search": "CraftCms\\Cms\\Support\\Facades\\Search",
+                        "Anchors": "CraftCms\\Cms\\Support\\Facades\\Anchors",
+                        "BulkOps": "CraftCms\\Cms\\Support\\Facades\\BulkOps",
+                        "Entries": "CraftCms\\Cms\\Support\\Facades\\Entries",
+                        "Folders": "CraftCms\\Cms\\Support\\Facades\\Folders",
+                        "Plugins": "CraftCms\\Cms\\Support\\Facades\\Plugins",
+                        "Updates": "CraftCms\\Cms\\Support\\Facades\\Updates",
+                        "Volumes": "CraftCms\\Cms\\Support\\Facades\\Volumes",
+                        "Elements": "CraftCms\\Cms\\Support\\Facades\\Elements",
+                        "Markdown": "CraftCms\\Cms\\Support\\Facades\\Markdown",
                         "Sections": "CraftCms\\Cms\\Support\\Facades\\Sections",
                         "Security": "CraftCms\\Cms\\Support\\Facades\\Security",
-                        "SiteGroups": "CraftCms\\Cms\\Support\\Facades\\SiteGroups",
-                        "Sites": "CraftCms\\Cms\\Support\\Facades\\Sites",
-                        "Structures": "CraftCms\\Cms\\Support\\Facades\\Structures",
                         "Template": "CraftCms\\Cms\\Support\\Facades\\Template",
-                        "TemplateHooks": "CraftCms\\Cms\\Support\\Facades\\TemplateHooks",
-                        "Twig": "CraftCms\\Cms\\Support\\Facades\\Twig",
-                        "Updates": "CraftCms\\Cms\\Support\\Facades\\Updates",
+                        "Addresses": "CraftCms\\Cms\\Support\\Facades\\Addresses",
+                        "CacheTags": "CraftCms\\Cms\\Support\\Facades\\CacheTags",
+                        "HtmlStack": "CraftCms\\Cms\\Support\\Facades\\HtmlStack",
+                        "Revisions": "CraftCms\\Cms\\Support\\Facades\\Revisions",
+                        "Workflows": "CraftCms\\Cms\\Support\\Facades\\Workflows",
+                        "Activities": "CraftCms\\Cms\\Support\\Facades\\Activities",
+                        "Conditions": "CraftCms\\Cms\\Support\\Facades\\Conditions",
+                        "Deprecator": "CraftCms\\Cms\\Support\\Facades\\Deprecator",
+                        "EntryTypes": "CraftCms\\Cms\\Support\\Facades\\EntryTypes",
+                        "SiteGroups": "CraftCms\\Cms\\Support\\Facades\\SiteGroups",
+                        "Structures": "CraftCms\\Cms\\Support\\Facades\\Structures",
                         "UserGroups": "CraftCms\\Cms\\Support\\Facades\\UserGroups",
+                        "AuthMethods": "CraftCms\\Cms\\Support\\Facades\\AuthMethods",
+                        "JobProgress": "CraftCms\\Cms\\Support\\Facades\\JobProgress",
+                        "AssetIndexer": "CraftCms\\Cms\\Support\\Facades\\AssetIndexer",
+                        "DeltaRegistry": "CraftCms\\Cms\\Support\\Facades\\DeltaRegistry",
+                        "ElementCaches": "CraftCms\\Cms\\Support\\Facades\\ElementCaches",
+                        "ProjectConfig": "CraftCms\\Cms\\Support\\Facades\\ProjectConfig",
+                        "TemplateHooks": "CraftCms\\Cms\\Support\\Facades\\TemplateHooks",
+                        "ElementActions": "CraftCms\\Cms\\Support\\Facades\\ElementActions",
+                        "ElementSources": "CraftCms\\Cms\\Support\\Facades\\ElementSources",
+                        "HtmlSanitizers": "CraftCms\\Cms\\Support\\Facades\\HtmlSanitizers",
+                        "InputNamespace": "CraftCms\\Cms\\Support\\Facades\\InputNamespace",
+                        "ElementActivity": "CraftCms\\Cms\\Support\\Facades\\ElementActivity",
+                        "ImageTransforms": "CraftCms\\Cms\\Support\\Facades\\ImageTransforms",
+                        "ResponseHeaders": "CraftCms\\Cms\\Support\\Facades\\ResponseHeaders",
                         "UserPermissions": "CraftCms\\Cms\\Support\\Facades\\UserPermissions",
-                        "Users": "CraftCms\\Cms\\Support\\Facades\\Users",
-                        "Volumes": "CraftCms\\Cms\\Support\\Facades\\Volumes",
-                        "Workflows": "CraftCms\\Cms\\Support\\Facades\\Workflows"
-                    }
+                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters"
+                    },
+                    "providers": [
+                        "CraftCms\\Cms\\Providers\\CraftServiceProvider"
+                    ]
                 }
             },
             "autoload": {
-                "psr-4": {
-                    "CraftCms\\Cms\\": "src/"
-                },
                 "files": [
                     "src/helpers.php"
-                ]
-            },
-            "autoload-dev": {
+                ],
                 "psr-4": {
-                    "CraftCms\\Cms\\Tests\\": "tests/",
-                    "CraftCms\\Cms\\Database\\": "database/",
-                    "CraftCms\\Yii2Adapter\\Tests\\": "yii2-adapter/tests-laravel/",
-                    "Workbench\\App\\": "workbench/app/",
-                    "Workbench\\Database\\Factories\\": "workbench/database/factories/",
-                    "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
+                    "CraftCms\\Cms\\": "src/"
                 }
             },
-            "scripts": {
-                "copy-icons": [
-                    "php ./scripts/copyicons.php"
-                ],
-                "fix-cs": [
-                    "npx concurrently -c 'rector' 'pint src --parallel --max-processes=4' './yii2-adapter/vendor/bin/ecs check --config ./yii2-adapter/ecs.php --ansi --fix' --names=rector,pint,ecs"
-                ],
-                "phpstan": [
-                    "phpstan --memory-limit=1G"
-                ],
-                "rector": [
-                    "rector"
-                ],
-                "tests": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "./vendor/bin/pest --parallel --processes=auto --max-processes=4 --compact"
-                ],
-                "tests-browser": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "./vendor/bin/pest tests/Browser"
-                ],
-                "tests-adapter": [
-                    "./yii2-adapter/vendor/bin/pest --configuration \"$(pwd)/yii2-adapter/phpunit.xml.dist\" --test-directory ./tests-laravel"
-                ],
-                "post-autoload-dump": [
-                    "@clear",
-                    "@prepare"
-                ],
-                "clear": [
-                    "@php vendor/bin/testbench package:purge-skeleton --ansi"
-                ],
-                "prepare": [
-                    "@php vendor/bin/testbench package:discover --ansi"
-                ],
-                "build": [
-                    "@php vendor/bin/testbench package:create-sqlite-db --ansi",
-                    "@php vendor/bin/testbench workbench:build --ansi"
-                ],
-                "serve": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@php vendor/bin/testbench workbench:serve --ansi"
-                ],
-                "ci": [
-                    "@php pint --parallel --max-processes=4",
-                    "@rector",
-                    "@phpstan",
-                    "@tests",
-                    "@tests-adapter"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -1234,14 +1175,15 @@
                 "laravel"
             ],
             "support": {
-                "email": "support@craftcms.com",
-                "issues": "https://github.com/craftcms/cms/issues?state=open",
-                "forum": "https://craftcms.stackexchange.com/",
-                "source": "https://github.com/craftcms/cms",
                 "docs": "https://craftcms.com/docs/5.x/",
-                "rss": "https://github.com/craftcms/cms/releases.atom"
+                "email": "support@craftcms.com",
+                "forum": "https://craftcms.stackexchange.com/",
+                "issues": "https://github.com/craftcms/cms/issues?state=open",
+                "rss": "https://github.com/craftcms/cms/releases.atom",
+                "source": "https://github.com/craftcms/cms"
             },
-            "time": "2026-12-03T16:41:50+00:00"
+            "time": "2026-12-06T03:37:52+00:00",
+            "published-time": "2026-12-06T12:00:24+00:00"
         },
         {
             "name": "craftcms/cms-assets",
@@ -1276,12 +1218,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/http-cache.git",
-                "reference": "56921d4cf223cafdc7e7defa35d38d4d0ed93416"
+                "reference": "87a19a13c4ef0294ba8aa4d10858fd4180c2a4e1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/56921d4cf223cafdc7e7defa35d38d4d0ed93416",
-                "reference": "56921d4cf223cafdc7e7defa35d38d4d0ed93416",
+                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/87a19a13c4ef0294ba8aa4d10858fd4180c2a4e1",
+                "reference": "87a19a13c4ef0294ba8aa4d10858fd4180c2a4e1",
                 "shasum": ""
             },
             "require": {
@@ -1353,7 +1295,7 @@
                 "source": "https://github.com/craftcms/http-cache/tree/main",
                 "issues": "https://github.com/craftcms/http-cache/issues"
             },
-            "time": "2026-11-29T04:35:07+00:00"
+            "time": "2026-12-06T03:38:50+00:00"
         },
         {
             "name": "craftcms/http-message-signatures",
