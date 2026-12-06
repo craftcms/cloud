@@ -8,7 +8,6 @@ use CraftCms\Cms\Config\GeneralConfig;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
 /**
@@ -35,12 +34,10 @@ class Disks
 
     public static function extend(Container $app): void
     {
-        self::afterResolving($app, 'filesystem', static function (FilesystemManager $manager): void {
-            $manager->extend(
-                self::DRIVER,
-                fn (mixed $app, array $config) => $manager->build(Disks::config($config)),
-            );
-        });
+        $app->extend('filesystem', static fn (FilesystemManager $manager) => $manager->extend(
+            self::DRIVER,
+            fn (mixed $app, array $config) => $manager->build(Disks::config($config)),
+        ));
     }
 
     /**
@@ -58,10 +55,12 @@ class Disks
             }
         }
 
-        self::afterResolving($app, GeneralConfig::class, static function (GeneralConfig $config): void {
+        $app->extend(GeneralConfig::class, static function (GeneralConfig $config): GeneralConfig {
             $config->assets->uploadSessionDisk ??= self::TMP;
             $config->assets->tempUploadDisk ??= self::TMP;
             $config->assets->trashDisk ??= self::TRASH;
+
+            return $config;
         });
     }
 
@@ -121,17 +120,5 @@ class Disks
         $value = $_SERVER[$name] ?? null;
 
         return is_string($value) && $value !== '' ? $value : null;
-    }
-
-    /**
-     * Like {@see ServiceProvider::callAfterResolving()}, in case something resolved it early.
-     */
-    private static function afterResolving(Container $app, string $abstract, callable $callback): void
-    {
-        $app->afterResolving($abstract, $callback);
-
-        if ($app->resolved($abstract)) {
-            $callback($app->make($abstract));
-        }
     }
 }
