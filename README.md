@@ -8,9 +8,9 @@ composer require craftcms/cloud
 
 ## Static cache
 
-On Craft Cloud, site pages are cached by the gateway and CDN. Cloud builds on the `craftcms/http-cache` package and Craft's `CacheInfo`: it registers a `cloud` HTTP cache client and makes it the default, and sets its `Cache-Tag` formatter.
+On Craft Cloud, site pages are cached by the gateway and CDN. Cloud builds on the `craftcms/http-cache` package and Craft's `ResponseCacheInfo`: it registers a `cloud` HTTP cache client and makes it the default, and sets its `Cache-Tag` formatter.
 
-Craft's global `CollectCacheInfo` middleware tags GET and HEAD responses with the elements they query, plus any tags added with `CacheInfo`. Its global `RestrictCacheControl` middleware sends no-cache headers for responses no cache may store, and caps the lifetimes of other responses on Craft's routes at the earliest element expiry. Cloud's `CacheResponse` middleware runs first, so it sees the final response, and sets `CDN-Cache-Control`:
+Craft's global `CollectResponseCacheInfo` middleware tags GET and HEAD responses with the elements they query, plus any tags added with `CacheTags::add()`. Its global `RestrictCacheControl` middleware sends no-cache headers for responses no cache may store, and caps the lifetimes of other responses on Craft's routes at the earliest element expiry. Cloud's `CacheResponse` middleware runs first, so it sees the final response, and sets `CDN-Cache-Control`:
 
 - a `CDN-Cache-Control` header the page set itself, or
 - the page's `s-maxage`, `max-age` or `Expires` lifetime (including `{% expires %}` and `ResponseHeaders::setCache()`), with `stale-while-revalidate` and `stale-if-error`, or

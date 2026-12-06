@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cloud\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Http\CacheInfo;
+use CraftCms\Cms\Http\ResponseCacheInfo;
 use CraftCms\HttpCache\CacheProfile;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderBag;
@@ -33,7 +33,7 @@ class CacheResponse
 
     public function __construct(
         private readonly CacheProfile $profile,
-        private readonly CacheInfo $cacheInfo,
+        private readonly ResponseCacheInfo $cacheInfo,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed

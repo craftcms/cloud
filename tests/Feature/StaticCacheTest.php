@@ -9,11 +9,11 @@ use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\CacheInfo;
-use CraftCms\Cms\Http\Middleware\CollectCacheInfo;
+use CraftCms\Cms\Http\Middleware\CollectResponseCacheInfo;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\CacheTags;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\HttpCache\Http\Middleware\SendTagHeader;
 use HttpMessageSignatures\Algorithm\HmacSha256;
@@ -49,9 +49,9 @@ beforeEach(function (): void {
     ]);
     $this->router = $this->app->make(Router::class);
     $this->kernel = $this->app->make(KernelContract::class);
-    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `CollectCacheInfo` and
+    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `CollectResponseCacheInfo` and
     // `RestrictCacheControl`, and the route groups with the middleware that sets headers and cookies.
-    $this->kernel->setGlobalMiddleware([SendTagHeader::class, CollectCacheInfo::class, RestrictCacheControl::class]);
+    $this->kernel->setGlobalMiddleware([SendTagHeader::class, CollectResponseCacheInfo::class, RestrictCacheControl::class]);
     $this->router->middlewareGroup('web', [EncryptCookies::class, AddQueuedCookiesToResponse::class]);
     $this->router->middlewareGroup('craft', [SetHeaders::class]);
     $this->router->middlewareGroup('craft.web', []);
@@ -106,11 +106,11 @@ function purges(): array
     return $payloads;
 }
 
-it('runs outside CollectCacheInfo and RestrictCacheControl, so it sees the final response', function (): void {
+it('runs outside CollectResponseCacheInfo and RestrictCacheControl, so it sees the final response', function (): void {
     $middleware = $this->kernel->getGlobalMiddleware();
 
     expect(array_search(CacheResponse::class, $middleware, strict: true))
-        ->toBeLessThan(array_search(CollectCacheInfo::class, $middleware, strict: true))
+        ->toBeLessThan(array_search(CollectResponseCacheInfo::class, $middleware, strict: true))
         ->toBeLessThan(array_search(RestrictCacheControl::class, $middleware, strict: true));
 });
 
@@ -251,7 +251,7 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
 
     $response = ($this->respond)(function (): Response {
         $this->app->make(ElementCaches::class)->collectCacheTags(['element::42']);
-        $this->app->make(CacheInfo::class)->addTags(['custom tag']);
+        CacheTags::add(['custom tag']);
 
         return new Response('page');
     });
@@ -269,7 +269,7 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
 
 it('bounds the Cache-Tag header by count and bytes with the overflow tag', function (int $count): void {
     $response = ($this->respond)(function () use ($count): Response {
-        $this->app->make(CacheInfo::class)->addTags(array_map(strval(...), range(1, $count)));
+        CacheTags::add(array_map(strval(...), range(1, $count)));
 
         return new Response('page');
     });
