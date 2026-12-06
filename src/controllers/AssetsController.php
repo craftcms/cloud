@@ -108,6 +108,7 @@ class AssetsController extends Controller
         $filename = $this->request->getRequiredBodyParam('filename');
         $originalFilename = $this->request->getRequiredBodyParam('originalFilename');
         $targetFilename = $this->request->getRequiredBodyParam('targetFilename');
+        $this->requirePlainFilename($filename);
         $elementsService = Craft::$app->getElements();
         $lastModifiedMs = (int) $this->request->getBodyParam('lastModified');
         $dateModified = $lastModifiedMs
@@ -249,13 +250,8 @@ class AssetsController extends Controller
         $sourceAssetId = $this->request->getBodyParam('sourceAssetId');
         $filename = $this->request->getBodyParam('filename');
         $targetFilename = $this->request->getBodyParam('targetFilename');
-
-        if (
-            $targetFilename &&
-            (str_contains($targetFilename, '/') || str_contains($targetFilename, '\\'))
-        ) {
-            throw new BadRequestHttpException('Invalid target filename.');
-        }
+        $this->requirePlainFilename($filename);
+        $this->requirePlainFilename($targetFilename);
 
         $lastModifiedMs = (int) $this->request->getBodyParam('lastModified');
         $dateModified = $lastModifiedMs
@@ -453,6 +449,20 @@ class AssetsController extends Controller
         return $fs instanceof Fs
             ? $fs->getImageDimensions($this->volumeSubpath($volume) . $asset->getPath($filename)) ?? [null, null]
             : [null, null];
+    }
+
+    /**
+     * Filenames are joined onto folder paths, so they can't contain directory separators.
+     */
+    private function requirePlainFilename(mixed $filename): void
+    {
+        if (
+            $filename !== null &&
+            $filename !== '' &&
+            (!is_string($filename) || str_contains($filename, '/') || str_contains($filename, '\\'))
+        ) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
     }
 
     private function deleteUploadedAsset(Asset $asset, string $filename): void

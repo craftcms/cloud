@@ -372,6 +372,96 @@ class AssetsControllerTest extends Unit
         $this->replaceFileWithTargetFilename('file..name.jpg');
     }
 
+    public function testReplaceFileRejectsFilenameWithDirectorySeparators(): void
+    {
+        foreach (['../other-folder/victim.pdf', 'sub/upload.jpg', '..\\other\\victim.pdf'] as $filename) {
+            try {
+                $this->replaceFileWithFilename($filename);
+                $this->fail("Expected “{$filename}” to be rejected.");
+            } catch (BadRequestHttpException) {
+            }
+        }
+    }
+
+    public function testReplaceFileAcceptsPlainFilename(): void
+    {
+        // Gets past the filename check to the asset lookup
+        $this->expectException(NotFoundHttpException::class);
+        $this->replaceFileWithFilename('upload6745a1b2c3d4e5.12345678.jpg');
+    }
+
+    public function testCreateAssetRejectsFilenameWithDirectorySeparators(): void
+    {
+        foreach (['../other-folder/victim.pdf', 'sub/upload.jpg', '..\\other\\victim.pdf'] as $filename) {
+            try {
+                $this->createAssetWithFilename($filename, false);
+                $this->fail("Expected “{$filename}” to be rejected.");
+            } catch (BadRequestHttpException) {
+            }
+        }
+    }
+
+    public function testCreateAssetAcceptsPlainFilename(): void
+    {
+        // Gets past the filename check to the folder lookup, which finds nothing
+        $this->expectException(BadRequestHttpException::class);
+        $this->createAssetWithFilename('upload6745a1b2c3d4e5.12345678.jpg', true);
+    }
+
+    private function replaceFileWithFilename(string $filename): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->method('getAssetById')->willReturn(null);
+        $assetsMock->expects($this->never())->method('replaceAssetFile');
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams(['assetId' => 81, 'filename' => $filename, 'targetFilename' => 'mine.jpg']);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson'])
+            ->getMock();
+
+        try {
+            $controller->actionReplaceFile();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
+    private function createAssetWithFilename(string $filename, bool $expectFolderLookup): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($expectFolderLookup ? $this->once() : $this->never())
+            ->method('findFolder')
+            ->willReturn(null);
+        Craft::$app->set('assets', $assetsMock);
+        $request->setBodyParams([
+            'filename' => $filename,
+            'originalFilename' => 'photo.jpg',
+            'targetFilename' => 'photo.jpg',
+            'folderId' => 1,
+        ]);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson'])
+            ->getMock();
+
+        try {
+            $controller->actionCreateAsset();
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
+
     private function replaceFileWithTargetFilename(string $targetFilename): void
     {
         $assets = Craft::$app->getAssets();
