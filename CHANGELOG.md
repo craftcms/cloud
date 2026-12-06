@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-5639-pj65-r44r)
+- Released version 1.xxx.y of the Cloud API
+  - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-5639-pj65-r44r)
 
 ## 2026-10-08
 - Released version 1.123.0 of the Cloud API
