@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 use CraftCms\Cloud\Console\StaticCacheCommand;
 use CraftCms\Cloud\Http\Middleware\CacheResponse;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\Middleware\CollectResponseDependencies;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
+use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\Http\ResponseHeaders;
-use CraftCms\Cms\Support\Facades\CacheDependencies;
-use CraftCms\Cms\Support\Facades\CacheTags;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\HttpCache\Http\Middleware\SendTagHeader;
 use HttpMessageSignatures\Algorithm\HmacSha256;
@@ -50,9 +49,9 @@ beforeEach(function (): void {
     ]);
     $this->router = $this->app->make(Router::class);
     $this->kernel = $this->app->make(KernelContract::class);
-    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `CollectResponseDependencies` and
+    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `StartResponseCacheCollection` and
     // `RestrictCacheControl`, and the route groups with the middleware that sets headers and cookies.
-    $this->kernel->setGlobalMiddleware([SendTagHeader::class, CollectResponseDependencies::class, RestrictCacheControl::class]);
+    $this->kernel->setGlobalMiddleware([SendTagHeader::class, StartResponseCacheCollection::class, RestrictCacheControl::class]);
     $this->router->middlewareGroup('web', [EncryptCookies::class, AddQueuedCookiesToResponse::class]);
     $this->router->middlewareGroup('craft', [SetHeaders::class]);
     $this->router->middlewareGroup('craft.web', []);
@@ -73,7 +72,7 @@ beforeEach(function (): void {
             ->then(fn () => $handler());
     };
 
-    $this->expire = fn (int $seconds) => CacheDependencies::addExpiryDate(now()->addSeconds($seconds));
+    $this->expire = fn (int $seconds) => app(Caches::class)->addExpiryDate(now()->addSeconds($seconds));
 });
 
 afterEach(function (): void {
@@ -105,11 +104,11 @@ function purges(): array
     return $payloads;
 }
 
-it('runs outside CollectResponseDependencies and RestrictCacheControl, so it sees the final response', function (): void {
+it('runs outside StartResponseCacheCollection and RestrictCacheControl, so it sees the final response', function (): void {
     $middleware = $this->kernel->getGlobalMiddleware();
 
     expect(array_search(CacheResponse::class, $middleware, strict: true))
-        ->toBeLessThan(array_search(CollectResponseDependencies::class, $middleware, strict: true))
+        ->toBeLessThan(array_search(StartResponseCacheCollection::class, $middleware, strict: true))
         ->toBeLessThan(array_search(RestrictCacheControl::class, $middleware, strict: true));
 });
 
@@ -232,7 +231,7 @@ it('keeps the lifetime an action response sets itself', function (): void {
 it('leaves unsafe methods and error responses alone', function (string $method, int $status): void {
     $response = ($this->respond)(
         function () use ($status): Response {
-            CacheTags::add(['element::1']);
+            app(Caches::class)->addTags(['element::1']);
 
             return new Response('page', $status);
         },
@@ -249,8 +248,8 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
     Http::fake();
 
     $response = ($this->respond)(function (): Response {
-        CacheTags::add(['element::42']);
-        CacheTags::add(['custom tag']);
+        app(Caches::class)->addTags(['element::42']);
+        app(Caches::class)->addTags(['custom tag']);
 
         return new Response('page');
     });
@@ -268,7 +267,7 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
 
 it('bounds the Cache-Tag header by count and bytes with the overflow tag', function (int $count): void {
     $response = ($this->respond)(function () use ($count): Response {
-        CacheTags::add(array_map(strval(...), range(1, $count)));
+        app(Caches::class)->addTags(array_map(strval(...), range(1, $count)));
 
         return new Response('page');
     });
