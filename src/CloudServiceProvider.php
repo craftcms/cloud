@@ -19,6 +19,7 @@ class CloudServiceProvider extends ServiceProvider
         $this->configureCache();
         $this->configureLogging();
         $this->configureSession();
+        $this->configureQueue();
     }
 
     private function configureCache(): void
@@ -35,5 +36,16 @@ class CloudServiceProvider extends ServiceProvider
     private function configureSession(): void
     {
         Config::set('session.driver', 'database');
+    }
+
+    private function configureQueue(): void
+    {
+        if (! Config::has('queue.connections.sqs')) {
+            return;
+        }
+
+        // Craft counts a reserved job as running until `retry_after` passes. SQS redelivers
+        // after the queue's visibility timeout instead, so this must match it.
+        Config::set('queue.connections.sqs.retry_after', 960);
     }
 }
