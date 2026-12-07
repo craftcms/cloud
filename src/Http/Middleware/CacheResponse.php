@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cloud\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Http\ResponseCacheInfo;
+use CraftCms\Cms\Http\ResponseDependencies;
 use CraftCms\HttpCache\CacheProfile;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderBag;
@@ -33,7 +33,7 @@ class CacheResponse
 
     public function __construct(
         private readonly CacheProfile $profile,
-        private readonly ResponseCacheInfo $cacheInfo,
+        private readonly ResponseDependencies $dependencies,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
@@ -116,7 +116,7 @@ class CacheResponse
     private function cdnCacheControl(Response $response): string
     {
         $maxAge = (int) $response->getMaxAge();
-        $expiry = $this->cacheInfo->getExpiryDate();
+        $expiry = $this->dependencies->getExpiryDate();
 
         if ($expiry !== null) {
             $maxAge = min($maxAge, $expiry->getTimestamp() - now()->getTimestamp());

@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 use CraftCms\Cloud\Console\StaticCacheCommand;
 use CraftCms\Cloud\Http\Middleware\CacheResponse;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\ElementCaches;
-use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\Middleware\CollectResponseCacheInfo;
+use CraftCms\Cms\Http\Middleware\CollectResponseDependencies;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\CacheDependencies;
 use CraftCms\Cms\Support\Facades\CacheTags;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\HttpCache\Http\Middleware\SendTagHeader;
@@ -49,9 +50,9 @@ beforeEach(function (): void {
     ]);
     $this->router = $this->app->make(Router::class);
     $this->kernel = $this->app->make(KernelContract::class);
-    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `CollectResponseCacheInfo` and
+    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `CollectResponseDependencies` and
     // `RestrictCacheControl`, and the route groups with the middleware that sets headers and cookies.
-    $this->kernel->setGlobalMiddleware([SendTagHeader::class, CollectResponseCacheInfo::class, RestrictCacheControl::class]);
+    $this->kernel->setGlobalMiddleware([SendTagHeader::class, CollectResponseDependencies::class, RestrictCacheControl::class]);
     $this->router->middlewareGroup('web', [EncryptCookies::class, AddQueuedCookiesToResponse::class]);
     $this->router->middlewareGroup('craft', [SetHeaders::class]);
     $this->router->middlewareGroup('craft.web', []);
@@ -72,9 +73,7 @@ beforeEach(function (): void {
             ->then(fn () => $handler());
     };
 
-    $this->expire = fn (int $seconds) => $this->app
-        ->make(ElementCaches::class)
-        ->setCacheExpiryDate(now()->addSeconds($seconds));
+    $this->expire = fn (int $seconds) => CacheDependencies::addExpiryDate(now()->addSeconds($seconds));
 });
 
 afterEach(function (): void {
@@ -106,11 +105,11 @@ function purges(): array
     return $payloads;
 }
 
-it('runs outside CollectResponseCacheInfo and RestrictCacheControl, so it sees the final response', function (): void {
+it('runs outside CollectResponseDependencies and RestrictCacheControl, so it sees the final response', function (): void {
     $middleware = $this->kernel->getGlobalMiddleware();
 
     expect(array_search(CacheResponse::class, $middleware, strict: true))
-        ->toBeLessThan(array_search(CollectResponseCacheInfo::class, $middleware, strict: true))
+        ->toBeLessThan(array_search(CollectResponseDependencies::class, $middleware, strict: true))
         ->toBeLessThan(array_search(RestrictCacheControl::class, $middleware, strict: true));
 });
 
@@ -233,7 +232,7 @@ it('keeps the lifetime an action response sets itself', function (): void {
 it('leaves unsafe methods and error responses alone', function (string $method, int $status): void {
     $response = ($this->respond)(
         function () use ($status): Response {
-            $this->app->make(ElementCaches::class)->collectCacheTags(['element::1']);
+            CacheTags::add(['element::1']);
 
             return new Response('page', $status);
         },
@@ -250,13 +249,13 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
     Http::fake();
 
     $response = ($this->respond)(function (): Response {
-        $this->app->make(ElementCaches::class)->collectCacheTags(['element::42']);
+        CacheTags::add(['element::42']);
         CacheTags::add(['custom tag']);
 
         return new Response('page');
     });
 
-    Event::dispatch(new ElementCachesInvalidated(['element::42', 'custom tag']));
+    Event::dispatch(new CacheTagsInvalidated(['element::42', 'custom tag']));
     $this->app->terminate();
 
     // Short environment ID plus the CRC32 of each tag.
@@ -286,13 +285,13 @@ it('bounds the Cache-Tag header by count and bytes with the overflow tag', funct
 it('batches invalidations and URL purges into one signed gateway request', function (): void {
     Http::fake(['*' => Http::response('', 204)]);
 
-    Event::dispatch(new ElementCachesInvalidated(['element::42']));
+    Event::dispatch(new CacheTagsInvalidated(['element::42']));
     $this->app->make(ElementCaches::class)->invalidateAll();
     Event::dispatch(new ElementSaved(entry('news/hello/')));
     Event::dispatch(new ElementSaved(entry('__home__', homepage: true)));
     Event::dispatch(new ElementDeleted(entry('news/gone')));
     Event::dispatch(new ElementSaved(entry('news/draft', draft: true)));
-    Event::dispatch(new ElementCachesInvalidated(['draft'], entry('news/draft', draft: true)));
+    Event::dispatch(new CacheTagsInvalidated(['draft'], entry('news/draft', draft: true)));
     Http::assertNothingSent();
 
     $this->app->terminate();
@@ -323,7 +322,7 @@ it('soft purges tags when the client is configured to', function (): void {
     config()->set('http-cache.clients.cloud', ['soft_purge' => true]);
     Http::fake();
 
-    Event::dispatch(new ElementCachesInvalidated(['element::42']));
+    Event::dispatch(new CacheTagsInvalidated(['element::42']));
     Event::dispatch(new ElementDeleted(entry('news/gone')));
     $this->app->terminate();
 
@@ -336,7 +335,7 @@ it('soft purges tags when the client is configured to', function (): void {
 it('purges after each queue job', function (): void {
     Http::fake();
 
-    Event::dispatch(new ElementCachesInvalidated(['element::42']));
+    Event::dispatch(new CacheTagsInvalidated(['element::42']));
     $job = test()->createStub(Job::class);
     $job->method('payload')->willReturn([]);
     Event::dispatch(new JobProcessed('sync', $job));
@@ -357,7 +356,7 @@ it('reports gateway failures without failing termination', function (): void {
     Facade::clearResolvedInstance('log');
     Http::fake(['*' => Http::response('', 500)]);
 
-    Event::dispatch(new ElementCachesInvalidated(['element']));
+    Event::dispatch(new CacheTagsInvalidated(['element']));
     $this->app->terminate();
 
     expect($handler->hasErrorThatContains('status code 500'))->toBeTrue();
