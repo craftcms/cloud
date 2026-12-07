@@ -989,12 +989,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "486722aeb1bed96f8aea863eec02d09b0cff4c08"
+                "reference": "17e50d4533d254aaa2f40da654376f90cc63d887"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/486722aeb1bed96f8aea863eec02d09b0cff4c08",
-                "reference": "486722aeb1bed96f8aea863eec02d09b0cff4c08",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/17e50d4533d254aaa2f40da654376f90cc63d887",
+                "reference": "17e50d4533d254aaa2f40da654376f90cc63d887",
                 "shasum": ""
             },
             "require": {
@@ -1116,7 +1116,6 @@
                         "Security": "CraftCms\\Cms\\Support\\Facades\\Security",
                         "Template": "CraftCms\\Cms\\Support\\Facades\\Template",
                         "Addresses": "CraftCms\\Cms\\Support\\Facades\\Addresses",
-                        "CacheTags": "CraftCms\\Cms\\Support\\Facades\\CacheTags",
                         "HtmlStack": "CraftCms\\Cms\\Support\\Facades\\HtmlStack",
                         "Revisions": "CraftCms\\Cms\\Support\\Facades\\Revisions",
                         "Workflows": "CraftCms\\Cms\\Support\\Facades\\Workflows",
@@ -1142,8 +1141,7 @@
                         "ImageTransforms": "CraftCms\\Cms\\Support\\Facades\\ImageTransforms",
                         "ResponseHeaders": "CraftCms\\Cms\\Support\\Facades\\ResponseHeaders",
                         "UserPermissions": "CraftCms\\Cms\\Support\\Facades\\UserPermissions",
-                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters",
-                        "CacheDependencies": "CraftCms\\Cms\\Support\\Facades\\CacheDependencies"
+                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters"
                     },
                     "providers": [
                         "CraftCms\\Cms\\Providers\\CraftServiceProvider"
@@ -1183,8 +1181,8 @@
                 "rss": "https://github.com/craftcms/cms/releases.atom",
                 "source": "https://github.com/craftcms/cms"
             },
-            "time": "2026-12-07T00:33:31+00:00",
-            "published-time": "2026-12-07T00:34:43+00:00"
+            "time": "2026-12-07T13:58:57+00:00",
+            "published-time": "2026-12-07T14:03:20+00:00"
         },
         {
             "name": "craftcms/cms-assets",
@@ -1219,12 +1217,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/http-cache.git",
-                "reference": "3305971754e5d16d19c445eb39cfa14f8a3a95c8"
+                "reference": "099b0cc64f15a22f8f1e38e2e21596a0a322c238"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/3305971754e5d16d19c445eb39cfa14f8a3a95c8",
-                "reference": "3305971754e5d16d19c445eb39cfa14f8a3a95c8",
+                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/099b0cc64f15a22f8f1e38e2e21596a0a322c238",
+                "reference": "099b0cc64f15a22f8f1e38e2e21596a0a322c238",
                 "shasum": ""
             },
             "require": {
@@ -1296,7 +1294,7 @@
                 "source": "https://github.com/craftcms/http-cache/tree/main",
                 "issues": "https://github.com/craftcms/http-cache/issues"
             },
-            "time": "2026-12-07T00:36:29+00:00"
+            "time": "2026-12-07T13:59:57+00:00"
         },
         {
             "name": "craftcms/http-message-signatures",
