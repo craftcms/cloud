@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Action responses and responses to `Authorization` requests don't get the default.
  * The page's `Cache-Control` header isn't changed, and a `CDN-Cache-Control` header it set itself is kept.
  *
- * Only successful responses get one. Responses that Craft's {@see ResponseCacheability} says aren't eligible, such as
+ * Only successful responses get one. Responses that Craft's {@see ResponseCacheability} says aren't cacheable, such as
  * `no-store`, `no-cache` or `private` responses, responses that set cookies and responses that have already expired,
  * get no `CDN-Cache-Control` header, even one they set themselves.
  */
@@ -44,7 +44,7 @@ class CacheResponse
 
         $cdnResponse = $this->cdnResponse($request, $response);
 
-        if ($cdnResponse === null || ! $this->cacheability->isEligible($cdnResponse)) {
+        if ($cdnResponse === null || ! $this->cacheability->isCacheable($cdnResponse)) {
             $response->headers->remove('CDN-Cache-Control');
         } elseif ($response->isSuccessful() && ! $response->headers->has('CDN-Cache-Control')) {
             $response->headers->set('CDN-Cache-Control', $this->cdnCacheControl($cdnResponse));
