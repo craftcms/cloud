@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cloud\Console\StaticCacheCommand;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Events\ElementDeleted;
@@ -36,8 +35,6 @@ use Illuminate\Support\Facades\Http;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -90,15 +87,7 @@ function entry(string $uri, bool $homepage = false, bool $draft = false): Entry
 
 function purges(): array
 {
-    $payloads = [];
-
-    Http::assertSent(function (ClientRequest $request) use (&$payloads): bool {
-        $payloads[] = [$request->url(), $request->data()];
-
-        return true;
-    });
-
-    return $payloads;
+    return Http::recorded()->map(fn (array $pair): array => [$pair[0]->url(), $pair[0]->data()])->all();
 }
 
 it('skips the CDN default when a dependency expires during rendering', function (): void {
@@ -395,10 +384,7 @@ it('adds a Clear Caches option that purges pages, assets and transforms', functi
 
 it('purges from the console', function (string $command, array $arguments, array $payload): void {
     Http::fake();
-    $instance = collect(StaticCacheCommand::all())->first(fn (StaticCacheCommand $c) => $c->getName() === $command);
-    $instance->setLaravel($this->app);
-
-    expect($instance->run(new ArrayInput($arguments), new BufferedOutput))->toBe(0);
+    $this->artisan($command, $arguments)->assertSuccessful();
     Http::assertSent(fn (ClientRequest $request): bool => $request->data() === $payload);
 })->with([
     [

@@ -102,13 +102,10 @@ class CacheResponse
 
         $cdnResponse = clone $response;
         $cdnResponse->setPublic();
-        $cdnResponse->setSharedMaxAge((int) config('cloud.static_cache_duration', default: 31_536_000));
+        $cdnResponse->setSharedMaxAge((int) config('cloud.static_cache_duration'));
 
         if (! $cdnResponse->headers->hasCacheControlDirective('stale-while-revalidate')) {
-            $cdnResponse->setStaleWhileRevalidate((int) config(
-                'cloud.static_cache_stale_while_revalidate_duration',
-                default: 3600,
-            ));
+            $cdnResponse->setStaleWhileRevalidate((int) config('cloud.static_cache_stale_while_revalidate_duration'));
         }
 
         return $cdnResponse;
