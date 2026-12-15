@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cloud\StaticCacheServiceProvider;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\ElementCaches;
-use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
@@ -13,6 +13,7 @@ use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
+use CraftCms\HttpCache\Http\Middleware\SendSharedCacheControl;
 use CraftCms\HttpCache\Http\Middleware\SendTagHeader;
 use HttpMessageSignatures\Algorithm\HmacSha256;
 use HttpMessageSignatures\Verifier;
@@ -45,7 +46,7 @@ beforeEach(function (): void {
     ]);
     $this->router = $this->app->make(Router::class);
     $this->kernel = $this->app->make(KernelContract::class);
-    $this->kernel->setGlobalMiddleware([SendTagHeader::class]);
+    $this->kernel->setGlobalMiddleware([SendSharedCacheControl::class, SendTagHeader::class]);
     $this->router->middlewareGroup('web', [EncryptCookies::class, AddQueuedCookiesToResponse::class]);
     $this->router->middlewareGroup('craft', [CollectCacheDependencies::class, SetHeaders::class]);
     $this->router->middlewareGroup('craft.web', []);
@@ -116,9 +117,9 @@ it('gives pages without a cache policy Cloud’s default, capped at element expi
         ->toBe('no-cache, private');
 })->with([null, 90]);
 
-it('uses configured defaults', function (): void {
-    config()->set('cloud.static_cache_duration', 456);
-    config()->set('cloud.static_cache_stale_while_revalidate_duration', 19);
+it('keeps defaults the project configured', function (): void {
+    config()->set('http-cache.shared_cache_control', ['default_max_age' => 456, 'default_stale_while_revalidate' => 19]);
+    $this->app->register(StaticCacheServiceProvider::class, force: true);
 
     $response = ($this->respond)(fn () => new Response('page'), Request::create('/news', 'HEAD'));
 
@@ -285,7 +286,6 @@ it('batches invalidations and URL purges into one signed gateway request', funct
     $this->app->make(ElementCaches::class)->invalidateAll();
     Event::dispatch(new ElementSaved(entry('news/hello/')));
     Event::dispatch(new ElementSaved(entry('__home__', homepage: true)));
-    Event::dispatch(new ElementDeleted(entry('news/gone')));
     Event::dispatch(new ElementSaved(entry('news/draft', draft: true)));
     Event::dispatch(new CacheTagsInvalidated(['draft'], entry('news/draft', draft: true)));
     Http::assertNothingSent();
@@ -304,7 +304,6 @@ it('batches invalidations and URL purges into one signed gateway request', funct
                     '12345678-abcd:overflow',
                     '12345678-abcd:uri:/news/hello',
                     '12345678-abcd:uri:/',
-                    '12345678-abcd:uri:/news/gone',
                 ],
                 'fetchUrls' => ['https://example.com/news/hello/', 'https://example.com/'],
             ])
@@ -320,12 +319,12 @@ it('soft purges tags when the client is configured to', function (): void {
     Http::fake();
 
     Event::dispatch(new CacheTagsInvalidated(['element::42']));
-    Event::dispatch(new ElementDeleted(entry('news/gone')));
+    Event::dispatch(new ElementSaved(entry('news/hello')));
     $this->app->terminate();
 
     expect(purges())->toEqualCanonicalizing([
         ['https://gateway.craft.cloud/api/12345678-abcd/cache/invalidate', ['tags' => ['12345678fe708f7a', '12345678-abcd:overflow']]],
-        ['https://gateway.craft.cloud/api/12345678-abcd/cache/purge', ['tags' => ['12345678-abcd:uri:/news/gone']]],
+        ['https://gateway.craft.cloud/api/12345678-abcd/cache/purge', ['tags' => ['12345678-abcd:uri:/news/hello'], 'fetchUrls' => ['https://example.com/news/hello']]],
     ]);
 });
 

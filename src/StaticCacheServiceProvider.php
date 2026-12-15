@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace CraftCms\Cloud;
 
-use CraftCms\Cloud\Http\Middleware\CacheResponse;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\HttpCache\HttpCacheManager;
 use FOS\HttpCache\CacheInvalidator;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\Http\Kernel as KernelContract;
-use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
@@ -30,8 +26,6 @@ class StaticCacheServiceProvider extends ServiceProvider
             'environment_id' => $_SERVER['CRAFT_CLOUD_ENVIRONMENT_ID'] ?? null,
             'signing_key' => $_SERVER['CRAFT_CLOUD_SIGNING_KEY'] ?? null,
             'gateway_base_url' => 'https://gateway.craft.cloud',
-            'static_cache_duration' => 31_536_000,
-            'static_cache_stale_while_revalidate_duration' => 3600,
         ]);
     }
 
@@ -41,6 +35,15 @@ class StaticCacheServiceProvider extends ServiceProvider
         Config::set('http-cache.default', Gateway::CLIENT);
         Config::set('http-cache.tags.formatter', CacheTags::class);
         Config::set('http-cache.tags.formatter_options', []);
+        // Its CDN reads `CDN-Cache-Control`. Pages without a lifetime of their own get a year, unless the project sets one.
+        Config::set('http-cache.shared_cache_control', array_filter(
+            Config::get('http-cache.shared_cache_control', []),
+            fn (mixed $value): bool => $value !== null,
+        ) + [
+            'header' => 'CDN-Cache-Control',
+            'default_max_age' => 31_536_000,
+            'default_stale_while_revalidate' => 3600,
+        ]);
         $this->callAfterResolving(HttpCacheManager::class, fn (HttpCacheManager $manager) => $manager->extend(
             Gateway::CLIENT,
             fn (Application $app, array $config) => new Gateway(
@@ -55,11 +58,6 @@ class StaticCacheServiceProvider extends ServiceProvider
                 $this->invalidator()->refreshPath($url);
             }
         });
-        Event::listen(function (ElementDeleted $event): void {
-            if (($url = $this->pageUrl($event->element)) !== null) {
-                $this->invalidator()->invalidatePath($url);
-            }
-        });
 
         ClearCaches::add('craft-cloud-static-cache', [
             'label' => 'Craft Cloud static cache',
@@ -69,11 +67,6 @@ class StaticCacheServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->registerCommands();
         }
-
-        // First, so it sees the final response, with its lifetimes capped and its cookies added.
-        /** @var Kernel $kernel */
-        $kernel = $this->app->make(KernelContract::class);
-        $kernel->prependMiddleware(CacheResponse::class);
     }
 
     private function registerCommands(): void
