@@ -18,13 +18,13 @@ Cloud's global `CacheResponse` middleware reads the final response and uses the 
 - the page's `s-maxage`, `max-age` or `Expires` lifetime (including `{% expires %}` and `ResponseHeaders::setCache()`), with `stale-while-revalidate` and `stale-if-error`, or
 - for pages that set no cache policy of their own, Cloud's default of one year with an hour of `stale-while-revalidate`.
 
-Cloud caps the lifetime it generates at the earliest collected expiry. It leaves the page's `Cache-Control` header alone.
+Cloud caps the lifetime, including one from the page's own `CDN-Cache-Control`, at the earliest collected expiry. It leaves the page's `Cache-Control` header alone.
 
-Cloud checks `ResponseCacheability::isCacheable()` before sending a CDN policy. Responses with `no-store`, `no-cache`, `private`, or cookies get no `CDN-Cache-Control` header. Actions and requests with `Authorization` don't get the default lifetime.
+Cloud checks `ResponseCacheability::isCacheable()` before sending a CDN policy. Responses with `no-store`, `no-cache`, `private`, or cookies get `CDN-Cache-Control: no-store`, so the CDN doesn't fall back to their `Cache-Control`. Actions and requests with `Authorization` don't get the default lifetime.
 
-`Cache-Tag` holds each tag hashed to `{shortEnvironmentId}{crc32}`, limited to Cloudflare's 1,000 tags and 16 KiB, with `{environmentId}:overflow` added when tags are dropped. Purges hash tags the same way.
+`Cache-Tag` holds each tag hashed to `{shortEnvironmentId}{crc32}`, limited to Cloudflare's 1,000 tags and 16 KiB, with `{environmentId}:overflow` added when tags are dropped. Purges hash tags the same way, and every tag purge also purges `{environmentId}:overflow`.
 
-The `craftcms/http-cache` package invalidates element tags (other than for drafts and revisions) on the default client, which is `cloud`, and Cloud purges saved and deleted elements by URL. Purges are sent through the signed gateway API once the request, command or queue job finishes, and failures are reported without failing it. To mark tagged pages stale instead of removing them, set `'clients' => ['cloud' => ['soft_purge' => true]]` in `config/http-cache.php`.
+The `craftcms/http-cache` package invalidates element tags (other than for drafts and revisions) on the default client, which is `cloud`, and Cloud purges saved and deleted elements with URIs by URL. Purges are sent through the signed gateway API once the request, command or queue job finishes, and failures, including a missing environment ID or signing key, are reported without failing it. To mark tagged pages stale instead of removing them, set `'clients' => ['cloud' => ['soft_purge' => true]]` in `config/http-cache.php`.
 
 The Caches utility has a “Craft Cloud static cache” option, and these commands purge directly:
 

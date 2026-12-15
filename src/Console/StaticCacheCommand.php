@@ -52,12 +52,11 @@ class StaticCacheCommand extends Command
         $invalidator = $httpCache->invalidator(StaticCache::CLIENT);
         /** @var Gateway $gateway */
         $gateway = $httpCache->client(StaticCache::CLIENT);
-        $environmentId = Gateway::environmentId();
 
         match ($this->action) {
             'purge-all' => $invalidator->clearCache(),
-            'purge-cdn' => $gateway->purgeGatewayTags("{$environmentId}:cdn", "{$environmentId}:rasterize"),
-            'purge-origin' => $gateway->purgeGatewayTags("{$environmentId}:uri"),
+            'purge-cdn' => $gateway->purgeGatewayTags('cdn', 'rasterize'),
+            'purge-origin' => $gateway->purgeGatewayTags('uri'),
             'purge-prefixes' => $invalidator->invalidatePrefixes((array) $this->argument('prefixes')),
             'purge-tags' => $invalidator->invalidateTags((array) $this->argument('tags')),
             default => throw new LogicException("Unknown action: {$this->action}"),

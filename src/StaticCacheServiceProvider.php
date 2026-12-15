@@ -21,13 +21,11 @@ class StaticCacheServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        Config::set('cloud', array_replace(
-            [
-                'environment_id' => $_SERVER['CRAFT_CLOUD_ENVIRONMENT_ID'] ?? null,
-                'signing_key' => $_SERVER['CRAFT_CLOUD_SIGNING_KEY'] ?? null,
-            ],
-            Config::get('cloud', []),
-        ));
+        // Null values, such as `env()` calls for unset variables, don't replace the environment's.
+        Config::set('cloud', array_filter(Config::get('cloud', []), fn (mixed $value): bool => $value !== null) + [
+            'environment_id' => $_SERVER['CRAFT_CLOUD_ENVIRONMENT_ID'] ?? null,
+            'signing_key' => $_SERVER['CRAFT_CLOUD_SIGNING_KEY'] ?? null,
+        ]);
     }
 
     public function boot(): void

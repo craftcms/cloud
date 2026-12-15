@@ -16,24 +16,30 @@ use Illuminate\Support\Facades\Log;
 use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\RequestInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * The `cloud` HTTP cache client, which purges Craft Cloud's static cache through the signed gateway API.
  *
- * Invalidations are queued until {@see flush()}. Tags are hashed with {@see CacheTagEncoder}, so they match the `Cache-Tag`
- * header. URLs are purged by the `{environmentId}:uri:{path}` tag the gateway adds to the pages it caches, and the CDN
- * adds `{environmentId}:cdn` and `{environmentId}:rasterize` to assets and transforms.
+ * Invalidations are queued until {@see flush()}, which reads the environment ID, so a missing one is reported when the
+ * purges are sent instead of failing whatever queued them. Tags are hashed with {@see CacheTagEncoder}, so they match
+ * the `Cache-Tag` header, and every tag purge also purges `{environmentId}:overflow`, the tag of pages whose tags didn't
+ * fit in the header. URLs are purged by the `{environmentId}:uri:{path}` tag the gateway adds to the pages it caches,
+ * and the CDN adds `{environmentId}:cdn` and `{environmentId}:rasterize` to assets and transforms.
  *
  * With the client's `soft_purge` option, tag invalidations are sent to the gateway's `cache/invalidate` endpoint, which
  * marks pages stale instead of removing them.
  */
 class Gateway implements ClearCapable, PrefixCapable, PurgeCapable, RefreshCapable, TagCapable
 {
-    /** @var list<string> */
+    /** @var list<string> Raw tags, hashed in {@see flush()} */
     private array $purgeTags = [];
 
-    /** @var list<string> */
+    /** @var list<string> Raw tags, hashed in {@see flush()} */
     private array $staleTags = [];
+
+    /** @var list<string> Gateway tags without the `{environmentId}:` prefix, such as `uri:/news` */
+    private array $gatewayTags = [];
 
     /** @var list<string> */
     private array $fetchUrls = [];
@@ -48,7 +54,7 @@ class Gateway implements ClearCapable, PrefixCapable, PurgeCapable, RefreshCapab
 
     public function invalidateTags(array $tags): static
     {
-        $tags = $this->encoder->encode(array_values($tags));
+        $tags = array_values($tags);
 
         if ($this->softPurge) {
             array_push($this->staleTags, ...$tags);
@@ -65,7 +71,7 @@ class Gateway implements ClearCapable, PrefixCapable, PurgeCapable, RefreshCapab
         $path = '/'.trim((string) parse_url($url, PHP_URL_PATH), characters: '/');
 
         return $this->purgeGatewayTags(
-            self::environmentId().':uri:'
+            'uri:'
                 .preg_replace_callback(
                     '/[^\x21-\x2B\x2D-\x7E]/',
                     static fn (array $match): string => rawurlencode($match[0]),
@@ -97,52 +103,56 @@ class Gateway implements ClearCapable, PrefixCapable, PurgeCapable, RefreshCapab
      */
     public function clear(): static
     {
-        $environmentId = self::environmentId();
-
-        return $this->purgeGatewayTags("{$environmentId}:uri", "{$environmentId}:cdn", "{$environmentId}:rasterize");
+        return $this->purgeGatewayTags('uri', 'cdn', 'rasterize');
     }
 
     /**
-     * Purges tags the gateway and CDN add themselves, such as `{environmentId}:uri`, which aren't encoded.
+     * Purges tags the gateway and CDN add themselves, given without their `{environmentId}:` prefix, such as `uri`.
      */
     public function purgeGatewayTags(string ...$tags): static
     {
-        array_push($this->purgeTags, ...$tags);
+        array_push($this->gatewayTags, ...$tags);
 
         return $this;
     }
 
     public function flush(): int
     {
-        $purgeTags = array_values(array_unique($this->purgeTags));
-        $staleTags = array_values(array_unique($this->staleTags));
-        $fetchUrls = array_values(array_unique($this->fetchUrls));
-        $prefixes = array_values(array_unique(array_filter($this->prefixes)));
-        $this->purgeTags = [];
-        $this->staleTags = [];
-        $this->fetchUrls = [];
-        $this->prefixes = [];
-        $requests = 0;
+        [$purgeTags, $staleTags, $gatewayTags, $fetchUrls, $prefixes] =
+            [$this->purgeTags, $this->staleTags, $this->gatewayTags, $this->fetchUrls, $this->prefixes];
+        $this->purgeTags = $this->staleTags = $this->gatewayTags = $this->fetchUrls = $this->prefixes = [];
 
-        if ($purgeTags !== []) {
-            $this->send(
-                'purge',
-                $fetchUrls === [] ? ['tags' => $purgeTags] : ['tags' => $purgeTags, 'fetchUrls' => $fetchUrls],
-            );
-            $requests++;
+        $environmentId = self::environmentId();
+        $overflow = $environmentId.':overflow';
+        $purgeTags = array_values(array_unique([
+            ...($purgeTags === [] ? [] : [...$this->encoder->encode($purgeTags), $overflow]),
+            ...array_map(fn (string $tag): string => "{$environmentId}:{$tag}", $gatewayTags),
+        ]));
+        $staleTags = $staleTags === [] ? [] : [...$this->encoder->encode($staleTags), $overflow];
+        $fetchUrls = array_values(array_unique($fetchUrls));
+
+        $requests = array_filter([
+            ['purge', $fetchUrls === [] ? ['tags' => $purgeTags] : ['tags' => $purgeTags, 'fetchUrls' => $fetchUrls]],
+            ['invalidate', ['tags' => $staleTags]],
+            ['purge', ['prefixes' => array_values(array_unique(array_filter($prefixes)))]],
+        ], fn (array $request): bool => array_first($request[1]) !== []);
+
+        // Each request is sent even if an earlier one fails, so one failure doesn't drop the other purges.
+        $failure = null;
+
+        foreach ($requests as [$action, $payload]) {
+            try {
+                $this->send($environmentId, $action, $payload);
+            } catch (Throwable $e) {
+                $failure ??= $e;
+            }
         }
 
-        if ($staleTags !== []) {
-            $this->send('invalidate', ['tags' => $staleTags]);
-            $requests++;
+        if ($failure !== null) {
+            throw $failure;
         }
 
-        if ($prefixes !== []) {
-            $this->send('purge', ['prefixes' => $prefixes]);
-            $requests++;
-        }
-
-        return $requests;
+        return count($requests);
     }
 
     public static function environmentId(): string
@@ -157,9 +167,8 @@ class Gateway implements ClearCapable, PrefixCapable, PurgeCapable, RefreshCapab
     }
 
     /** @param array<string, list<string>> $payload */
-    private function send(string $action, array $payload): void
+    private function send(string $environmentId, string $action, array $payload): void
     {
-        $environmentId = self::environmentId();
         $signingKey = config('cloud.signing_key');
 
         if (! is_string($signingKey) || $signingKey === '') {

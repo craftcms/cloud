@@ -18,11 +18,12 @@ use Symfony\Component\HttpFoundation\Response;
  * `max-age` or `Expires`, with `stale-while-revalidate` and `stale-if-error`. Pages that set no cache policy of their
  * own get Cloud's default of a year, with an hour of `stale-while-revalidate`, capped at the earliest element expiry.
  * Action responses and responses to `Authorization` requests don't get the default.
- * The page's `Cache-Control` header isn't changed, and a `CDN-Cache-Control` header it set itself is kept.
+ * The page's `Cache-Control` header isn't changed. A `CDN-Cache-Control` header it set itself is used instead, capped
+ * at the earliest element expiry too.
  *
- * Only successful responses get one. Responses that Craft's {@see ResponseCacheability} says aren't cacheable, such as
- * `no-store`, `no-cache` or `private` responses, responses that set cookies and responses that have already expired,
- * get no `CDN-Cache-Control` header, even one they set themselves.
+ * Only successful responses get a lifetime. Responses that Craft's {@see ResponseCacheability} says aren't cacheable,
+ * such as `no-store`, `no-cache` or `private` responses, responses that set cookies and responses that have already
+ * expired, get `CDN-Cache-Control: no-store`.
  */
 class CacheResponse
 {
@@ -45,8 +46,9 @@ class CacheResponse
         $cdnResponse = $this->cdnResponse($request, $response);
 
         if ($cdnResponse === null || ! $this->cacheability->isCacheable($cdnResponse)) {
-            $response->headers->remove('CDN-Cache-Control');
-        } elseif ($response->isSuccessful() && ! $response->headers->has('CDN-Cache-Control')) {
+            // Not just removed, so the CDN can't fall back to a public `Cache-Control` the page sent browsers.
+            $response->headers->set('CDN-Cache-Control', 'no-store');
+        } elseif ($response->isSuccessful()) {
             $response->headers->set('CDN-Cache-Control', $this->cdnCacheControl($cdnResponse));
         }
 
@@ -93,7 +95,8 @@ class CacheResponse
         // Responses to `Authorization` requests may only be stored when they say so themselves (RFC 9111 §3.5). Action
         // responses can be personal without setting a cookie, so they only get a lifetime they set themselves too.
         // Control panel requests needn't be checked: Craft sends no-cache headers for them.
-        if ($request->headers->has('Authorization') || $request->isActionRequest()) {
+        // `request()` is the request after Craft rewrote it, such as for an action on a site with a base path.
+        if ($request->headers->has('Authorization') || request()->isActionRequest()) {
             return null;
         }
 

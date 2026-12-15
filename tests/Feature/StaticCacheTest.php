@@ -109,7 +109,7 @@ it('skips the CDN default when a dependency expires during rendering', function 
     });
 
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue()
-        ->and($response->headers->has('CDN-Cache-Control'))->toBeFalse();
+        ->and($response->headers->get('CDN-Cache-Control'))->toBe('no-store');
 });
 
 it('gives pages without a cache policy Cloud’s default, capped at element expiry', function (?int $expiry): void {
@@ -180,23 +180,32 @@ it('copies the page’s own lifetime, preferring s-maxage, after Craft caps it a
     ],
 ]);
 
-it('keeps a CDN-Cache-Control header the page set', function (): void {
-    $response = ($this->respond)(fn () => new Response('page', headers: ['CDN-Cache-Control' => 'max-age=5']));
+it('uses a CDN-Cache-Control header the page set, capped at element expiry', function (?int $expiry, string $expected): void {
+    $response = ($this->respond)(function () use ($expiry): Response {
+        if ($expiry !== null) {
+            ($this->expire)($expiry);
+        }
 
-    expect($response->headers->get('CDN-Cache-Control'))->toBe('max-age=5');
-});
+        return new Response('page', headers: ['CDN-Cache-Control' => 'max-age=600']);
+    });
 
-it('sends no CDN-Cache-Control for responses a cache mustn’t store', function (Closure $policy): void {
+    expect($response->headers->get('CDN-Cache-Control'))->toBe($expected);
+})->with([[null, 'max-age=600, public'], [90, 'max-age=90, public']]);
+
+it('sends CDN-Cache-Control: no-store for responses a cache mustn’t store', function (Closure $policy): void {
     $response = ($this->respond)(function () use ($policy): Response {
-        // A CDN header the page set is removed too.
+        // A CDN header the page set is replaced too.
         $response = new Response('page', headers: ['CDN-Cache-Control' => 'public, max-age=600']);
         $policy($this->app, $response);
 
         return $response;
     });
 
-    expect($response->headers->has('CDN-Cache-Control'))->toBeFalse();
+    expect($response->headers->get('CDN-Cache-Control'))->toBe('no-store');
 })->with([
+    // The CDN mustn't fall back to the `Cache-Control` the page sent browsers.
+    'CDN-Cache-Control: no-store' => fn ($app, Response $r) => $r->setPublic()->setMaxAge(600)->headers->set('CDN-Cache-Control', 'no-store'),
+    'CDN-Cache-Control: private' => fn ($app, Response $r) => $r->setPublic()->setMaxAge(600)->headers->set('CDN-Cache-Control', 'private'),
     'noCache()' => fn ($app) => $app->make(ResponseHeaders::class)->noCache(),
     'no-store' => fn ($app, Response $r) => $r->headers->set('Cache-Control', 'public, no-store, max-age=60'),
     'no-cache' => fn ($app, Response $r) => $r->headers->set('Cache-Control', 'public, no-cache, max-age=60'),
@@ -212,7 +221,7 @@ it('sends no CDN-Cache-Control for responses a cache mustn’t store', function 
 it('doesn’t give action responses or responses to Authorization requests the default', function (Closure $request): void {
     $response = ($this->respond)(fn () => new Response('page'), $request());
 
-    expect($response->headers->has('CDN-Cache-Control'))->toBeFalse();
+    expect($response->headers->get('CDN-Cache-Control'))->toBe('no-store');
 })->with([
     'Authorization' => fn () => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer x']),
     'action' => fn () => Request::create('/news', parameters: ['action' => 'users/session-info']),
@@ -228,7 +237,7 @@ it('keeps the lifetime an action response sets itself', function (): void {
     expect($response->headers->get('CDN-Cache-Control'))->toBe('max-age=60, public');
 });
 
-it('leaves unsafe methods and error responses alone', function (string $method, int $status): void {
+it('doesn’t cache or tag unsafe methods and error responses', function (string $method, int $status, ?string $expected): void {
     $response = ($this->respond)(
         function () use ($status): Response {
             CacheDependencyCollector::addTags(['element::1']);
@@ -238,11 +247,11 @@ it('leaves unsafe methods and error responses alone', function (string $method, 
         Request::create('/news', $method),
     );
 
-    expect($response->headers->has('CDN-Cache-Control'))
-        ->toBeFalse()
+    expect($response->headers->get('CDN-Cache-Control'))
+        ->toBe($expected)
         ->and($response->headers->has('Cache-Tag'))
         ->toBeFalse();
-})->with([['POST', 200], ['GET', 404]]);
+})->with([['POST', 200, 'no-store'], ['GET', 404, null]]);
 
 it('hashes tags the same way in the Cache-Tag header and in purges', function (): void {
     Http::fake();
@@ -261,7 +270,7 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
     expect(explode(',', $response->headers->get('Cache-Tag')))
         ->toEqualCanonicalizing($hashed)
         ->and(purges())
-        ->toBe([['https://gateway.craft.cloud/api/12345678-abcd/cache/purge', ['tags' => $hashed]]]);
+        ->toBe([['https://gateway.craft.cloud/api/12345678-abcd/cache/purge', ['tags' => [...$hashed, '12345678-abcd:overflow']]]]);
 });
 
 it('bounds the Cache-Tag header by count and bytes with the overflow tag', function (int $count): void {
@@ -303,6 +312,7 @@ it('batches invalidations and URL purges into one signed gateway request', funct
                 'tags' => [
                     '12345678fe708f7a',
                     '1234567841405e39',
+                    '12345678-abcd:overflow',
                     '12345678-abcd:uri:/news/hello',
                     '12345678-abcd:uri:/',
                     '12345678-abcd:uri:/news/gone',
@@ -325,9 +335,18 @@ it('soft purges tags when the client is configured to', function (): void {
     $this->app->terminate();
 
     expect(purges())->toEqualCanonicalizing([
-        ['https://gateway.craft.cloud/api/12345678-abcd/cache/invalidate', ['tags' => ['12345678fe708f7a']]],
+        ['https://gateway.craft.cloud/api/12345678-abcd/cache/invalidate', ['tags' => ['12345678fe708f7a', '12345678-abcd:overflow']]],
         ['https://gateway.craft.cloud/api/12345678-abcd/cache/purge', ['tags' => ['12345678-abcd:uri:/news/gone']]],
     ]);
+});
+
+it('doesn’t fail element saves without an environment ID', function (): void {
+    config()->set('cloud.environment_id', null);
+    Http::fake();
+
+    Event::dispatch(new ElementSaved(entry('news/hello')));
+
+    Http::assertNothingSent();
 });
 
 it('purges after each queue job', function (): void {
@@ -395,6 +414,7 @@ it('purges from the console', function (string $command, array $arguments, array
         ['tags' => [
             sprintf('12345678%x', crc32('a b')),
             sprintf('12345678%x', crc32('c')),
+            '12345678-abcd:overflow',
         ]],
     ],
     ['cloud:static-cache:purge-prefixes', ['prefixes' => ['example.com/blog']], ['prefixes' => ['example.com/blog']]],

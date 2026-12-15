@@ -45,6 +45,7 @@ class StaticCache
 
     private function url(ElementInterface $element): ?string
     {
-        return ElementHelper::isDraftOrRevision($element) ? null : $element->getUrl();
+        // Elements without a URI, such as assets, have no page for the gateway to cache.
+        return $element->uri === null || ElementHelper::isDraftOrRevision($element) ? null : $element->getUrl();
     }
 }
