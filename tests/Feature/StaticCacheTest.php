@@ -3,17 +3,16 @@
 declare(strict_types=1);
 
 use CraftCms\Cloud\Console\StaticCacheCommand;
-use CraftCms\Cloud\Http\Middleware\CacheResponse;
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Events\ElementDeleted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
+use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
-use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\Http\ResponseHeaders;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\HttpCache\Http\Middleware\SendTagHeader;
 use HttpMessageSignatures\Algorithm\HmacSha256;
@@ -49,11 +48,9 @@ beforeEach(function (): void {
     ]);
     $this->router = $this->app->make(Router::class);
     $this->kernel = $this->app->make(KernelContract::class);
-    // Only the middleware Cloud relies on: http-cache's global `SendTagHeader`, core's global `StartResponseCacheCollection` and
-    // `RestrictCacheControl`, and the route groups with the middleware that sets headers and cookies.
-    $this->kernel->setGlobalMiddleware([SendTagHeader::class, StartResponseCacheCollection::class, RestrictCacheControl::class]);
+    $this->kernel->setGlobalMiddleware([SendTagHeader::class]);
     $this->router->middlewareGroup('web', [EncryptCookies::class, AddQueuedCookiesToResponse::class]);
-    $this->router->middlewareGroup('craft', [SetHeaders::class]);
+    $this->router->middlewareGroup('craft', [CollectCacheDependencies::class, SetHeaders::class]);
     $this->router->middlewareGroup('craft.web', []);
     $this->registerCloud(onCloud: true);
     Carbon::setTestNow('2026-11-10 12:00:00 UTC');
@@ -72,7 +69,7 @@ beforeEach(function (): void {
             ->then(fn () => $handler());
     };
 
-    $this->expire = fn (int $seconds) => app(Caches::class)->addExpiryDate(now()->addSeconds($seconds));
+    $this->expire = fn (int $seconds) => CacheDependencyCollector::addExpiryDate(now()->addSeconds($seconds));
 });
 
 afterEach(function (): void {
@@ -104,12 +101,15 @@ function purges(): array
     return $payloads;
 }
 
-it('runs outside StartResponseCacheCollection and RestrictCacheControl, so it sees the final response', function (): void {
-    $middleware = $this->kernel->getGlobalMiddleware();
+it('skips the CDN default when a dependency expires during rendering', function (): void {
+    $response = ($this->respond)(function (): Response {
+        CacheDependencyCollector::noCache();
 
-    expect(array_search(CacheResponse::class, $middleware, strict: true))
-        ->toBeLessThan(array_search(StartResponseCacheCollection::class, $middleware, strict: true))
-        ->toBeLessThan(array_search(RestrictCacheControl::class, $middleware, strict: true));
+        return new Response('page');
+    });
+
+    expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($response->headers->has('CDN-Cache-Control'))->toBeFalse();
 });
 
 it('gives pages without a cache policy Cloud’s default, capped at element expiry', function (?int $expiry): void {
@@ -231,7 +231,7 @@ it('keeps the lifetime an action response sets itself', function (): void {
 it('leaves unsafe methods and error responses alone', function (string $method, int $status): void {
     $response = ($this->respond)(
         function () use ($status): Response {
-            app(Caches::class)->addTags(['element::1']);
+            CacheDependencyCollector::addTags(['element::1']);
 
             return new Response('page', $status);
         },
@@ -248,13 +248,12 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
     Http::fake();
 
     $response = ($this->respond)(function (): Response {
-        app(Caches::class)->addTags(['element::42']);
-        app(Caches::class)->addTags(['custom tag']);
+        CacheDependencyCollector::addTags(['element::42', 'custom tag']);
 
         return new Response('page');
     });
 
-    Event::dispatch(new CacheTagsInvalidated(['element::42', 'custom tag']));
+    CacheInvalidator::invalidateTags(['element::42', 'custom tag']);
     $this->app->terminate();
 
     // Short environment ID plus the CRC32 of each tag.
@@ -267,7 +266,7 @@ it('hashes tags the same way in the Cache-Tag header and in purges', function ()
 
 it('bounds the Cache-Tag header by count and bytes with the overflow tag', function (int $count): void {
     $response = ($this->respond)(function () use ($count): Response {
-        app(Caches::class)->addTags(array_map(strval(...), range(1, $count)));
+        CacheDependencyCollector::addTags(array_map(strval(...), range(1, $count)));
 
         return new Response('page');
     });

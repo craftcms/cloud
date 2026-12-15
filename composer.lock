@@ -989,12 +989,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "721ff8b4421c218b45e4544c58f224787794f94b"
+                "reference": "e5b63903898897b6af9a4a905ae89bade392705e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/721ff8b4421c218b45e4544c58f224787794f94b",
-                "reference": "721ff8b4421c218b45e4544c58f224787794f94b",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/e5b63903898897b6af9a4a905ae89bade392705e",
+                "reference": "e5b63903898897b6af9a4a905ae89bade392705e",
                 "shasum": ""
             },
             "require": {
@@ -1146,7 +1146,9 @@
                         "ImageTransforms": "CraftCms\\Cms\\Support\\Facades\\ImageTransforms",
                         "ResponseHeaders": "CraftCms\\Cms\\Support\\Facades\\ResponseHeaders",
                         "UserPermissions": "CraftCms\\Cms\\Support\\Facades\\UserPermissions",
-                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters"
+                        "CacheInvalidator": "CraftCms\\Cms\\Support\\Facades\\CacheInvalidator",
+                        "ElementExporters": "CraftCms\\Cms\\Support\\Facades\\ElementExporters",
+                        "CacheDependencyCollector": "CraftCms\\Cms\\Support\\Facades\\CacheDependencyCollector"
                     },
                     "providers": [
                         "CraftCms\\Cms\\Providers\\CraftServiceProvider"
@@ -1186,8 +1188,8 @@
                 "rss": "https://github.com/craftcms/cms/releases.atom",
                 "source": "https://github.com/craftcms/cms"
             },
-            "time": "2026-12-14T16:35:40+00:00",
-            "published-time": "2026-12-14T17:13:57+00:00"
+            "time": "2026-12-15T15:19:31+00:00",
+            "published-time": "2026-12-15T15:21:25+00:00"
         },
         {
             "name": "craftcms/cms-assets",
@@ -1195,12 +1197,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms-assets.git",
-                "reference": "882e7f6e6e49b087f9e8dae56f9732b9c3181bae"
+                "reference": "8121db2c9ed64536f2d0dacbbc04ca07019bed3c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms-assets/zipball/882e7f6e6e49b087f9e8dae56f9732b9c3181bae",
-                "reference": "882e7f6e6e49b087f9e8dae56f9732b9c3181bae",
+                "url": "https://api.github.com/repos/craftcms/cms-assets/zipball/8121db2c9ed64536f2d0dacbbc04ca07019bed3c",
+                "reference": "8121db2c9ed64536f2d0dacbbc04ca07019bed3c",
                 "shasum": ""
             },
             "default-branch": true,
@@ -1213,8 +1215,8 @@
             "support": {
                 "source": "https://github.com/craftcms/cms-assets/tree/6.x"
             },
-            "time": "2026-12-05T23:18:48+00:00",
-            "published-time": "2026-12-05T23:18:55+00:00"
+            "time": "2026-12-14T23:41:46+00:00",
+            "published-time": "2026-12-14T23:41:54+00:00"
         },
         {
             "name": "craftcms/http-cache",

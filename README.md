@@ -8,17 +8,19 @@ composer require craftcms/cloud
 
 ## Static cache
 
-On Craft Cloud, site pages are cached by the gateway and CDN. Cloud builds on the `craftcms/http-cache` package and Craft's `Caches`: it registers a `cloud` HTTP cache client and makes it the default, and sets its `Cache-Tag` formatter.
+Cloud registers `cloud` as the default client for `craftcms/http-cache` and configures its `Cache-Tag` formatter.
 
-Craft's global `StartResponseCacheCollection` middleware tags GET and HEAD responses with the elements they query, plus any tags added with `Caches::addTags()`. Its global `RestrictCacheControl` middleware sends no-cache headers for responses no cache may store, and caps the lifetimes of other responses on Craft's routes at the earliest element expiry. Cloud's `CacheResponse` middleware runs first, so it sees the final response, and sets `CDN-Cache-Control`:
+On GET and HEAD requests outside the control panel, Craft's `CollectCacheDependencies` middleware collects element dependencies and custom tags added with `CacheDependencyCollector::addTags()`. Routes in the `craft` group include it by default. Other routes can opt in with `->middleware(CollectCacheDependencies::class)`.
+
+Cloud's global `CacheResponse` middleware reads the final response and uses the first available policy for `CDN-Cache-Control`:
 
 - a `CDN-Cache-Control` header the page set itself, or
 - the page's `s-maxage`, `max-age` or `Expires` lifetime (including `{% expires %}` and `ResponseHeaders::setCache()`), with `stale-while-revalidate` and `stale-if-error`, or
 - for pages that set no cache policy of their own, Cloud's default of one year with an hour of `stale-while-revalidate`.
 
-The lifetime is capped at the earliest element expiry. The page's own `Cache-Control` header isn't changed.
+Cloud caps the lifetime it generates at the earliest collected expiry. It leaves the page's `Cache-Control` header alone.
 
-Responses that Craft's `CacheProfile` won't let a cache store (`no-store`, `no-cache`, `private`, responses that set cookies) get no `CDN-Cache-Control`. Craft sends no-cache headers for visitors with a session, saved sessions, and token requests.
+Cloud checks `ResponseCacheability::isCacheable()` before sending a CDN policy. Responses with `no-store`, `no-cache`, `private`, or cookies get no `CDN-Cache-Control` header. Actions and requests with `Authorization` don't get the default lifetime.
 
 `Cache-Tag` holds each tag hashed to `{shortEnvironmentId}{crc32}`, limited to Cloudflare's 1,000 tags and 16 KiB, with `{environmentId}:overflow` added when tags are dropped. Purges hash tags the same way.
 

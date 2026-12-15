@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tells Craft Cloud's CDN how long it may cache a response, with `CDN-Cache-Control`.
  *
- * Global middleware that runs first, so it sees the final response: its own lifetimes, already capped at the earliest
- * element expiry by Craft's `RestrictCacheControl`, and the cookies it ends up with. The lifetime comes from `s-maxage`, or else
+ * Runs outside the route middleware so it sees the final cookies and any lifetime limits applied by
+ * Craft's `CollectCacheDependencies`. The lifetime comes from `s-maxage`, or else
  * `max-age` or `Expires`, with `stale-while-revalidate` and `stale-if-error`. Pages that set no cache policy of their
  * own get Cloud's default of a year, with an hour of `stale-while-revalidate`, capped at the earliest element expiry.
  * Action responses and responses to `Authorization` requests don't get the default.
