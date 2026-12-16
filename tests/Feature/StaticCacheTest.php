@@ -92,7 +92,7 @@ function purges(): array
 
 it('skips the CDN default when a dependency expires during rendering', function (): void {
     $response = ($this->respond)(function (): Response {
-        CacheDependencyCollector::noCache();
+        CacheDependencyCollector::expireNow();
 
         return new Response('page');
     });
