@@ -7,9 +7,12 @@
     "php": "^8.5",
     "bref/bref": "^3",
     "bref/laravel-bridge": "^3.1.7",
-    "craftcms/cms": "^6.0.0-beta.3"
+    "craftcms/cms": "dev-timkelty/http-cache",
+    "craftcms/http-cache": "dev-main",
+    "craftcms/http-message-signatures": "^1.0"
   },
   "require-dev": {
+    "craftcms/cms-assets": "6.x-dev as dev-timkelty/http-cache",
     "larastan/larastan": "^3.13",
     "laravel/pint": "^1.22",
     "orchestra/testbench": "^11.0",
@@ -75,5 +78,12 @@
         "bref/laravel-health-check"
       ]
     }
-  }
+  },
+  "repositories": [
+    {
+      "name": "craftcms-http-cache",
+      "type": "vcs",
+      "url": "https://github.com/craftcms/http-cache"
+    }
+  ]
 }

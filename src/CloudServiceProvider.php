@@ -20,6 +20,7 @@ class CloudServiceProvider extends ServiceProvider
 
         // composer.json keeps the bridge out of package discovery, so it only loads on Craft Cloud
         $this->app->register(BrefServiceProvider::class);
+        $this->app->register(StaticCacheServiceProvider::class);
 
         Config::set([
             'cache.default' => 'failover',
