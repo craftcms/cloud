@@ -35,6 +35,7 @@ class AssetsController extends Controller
         $originalFilename = $this->request->getRequiredBodyParam('filename');
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
+        // The extension ends up in a signed value, so it can't carry Twig or path characters
         if (!preg_match('/^[a-z0-9]*$/i', $extension)) {
             throw new BadRequestHttpException('Invalid filename.');
         }
@@ -283,6 +284,8 @@ class AssetsController extends Controller
             throw new NotFoundHttpException('Asset not found.');
         }
 
+        // The source asset's file replaces the target's, and then the source asset is deleted,
+        // so the user needs replace permissions on both
         if ($assetToReplace) {
             $this->requireVolumePermissionByAsset('replaceFiles', $assetToReplace);
             $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $assetToReplace);
@@ -314,6 +317,8 @@ class AssetsController extends Controller
                     throw new Exception($targetFilename . ' doesn\'t have the original file extension.');
                 }
 
+                // The permission checks below need volumeId and uploaderId; without them,
+                // they check the temp volume and skip the peer check
                 /** @var Asset|null $assetToReplace */
                 $assetToReplace = Asset::find()
                     ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
