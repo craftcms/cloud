@@ -35,7 +35,7 @@ class AssetsController extends Controller
         $originalFilename = $this->request->getRequiredBodyParam('filename');
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        // The extension ends up in a signed value, so it can't carry Twig or path characters
+        // Gets signed, so no Twig or path characters
         if (!preg_match('/^[a-z0-9]*$/i', $extension)) {
             throw new BadRequestHttpException('Invalid filename.');
         }
@@ -284,8 +284,7 @@ class AssetsController extends Controller
             throw new NotFoundHttpException('Asset not found.');
         }
 
-        // The source asset's file replaces the target's, and then the source asset is deleted,
-        // so the user needs replace permissions on both
+        // The source's file goes to the target, then the source is deleted
         if ($assetToReplace) {
             $this->requireVolumePermissionByAsset('replaceFiles', $assetToReplace);
             $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $assetToReplace);
@@ -317,8 +316,7 @@ class AssetsController extends Controller
                     throw new Exception($targetFilename . ' doesn\'t have the original file extension.');
                 }
 
-                // The permission checks below need volumeId and uploaderId; without them,
-                // they check the temp volume and skip the peer check
+                // The permission checks below read volumeId and uploaderId
                 /** @var Asset|null $assetToReplace */
                 $assetToReplace = Asset::find()
                     ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
@@ -463,11 +461,7 @@ class AssetsController extends Controller
     }
 
     /**
-     * Returns the upload filename that `actionGetUploadUrl()` signed.
-     *
-     * The filename names an object already in the folder, so only names this
-     * server generated are accepted. Otherwise a request could name another
-     * user's file and move it into a new asset.
+     * Returns the filename `actionGetUploadUrl()` signed, so a request can't name another user's file.
      */
     private function uploadedFilename(mixed $filename): ?string
     {
@@ -487,12 +481,7 @@ class AssetsController extends Controller
     }
 
     /**
-     * Returns the key that signs upload filenames.
-     *
-     * It's derived from Cloud's signing key for this purpose only, so other
-     * signatures made with either key, such as ESI URLs, transform URLs, or
-     * `redirect` params, aren't valid filenames, and signed filenames aren't
-     * valid anywhere else.
+     * Derived for upload filenames only, so these signatures don't work as ESI, transform, or `redirect` signatures.
      */
     private function uploadFilenameKey(): string
     {
@@ -506,9 +495,7 @@ class AssetsController extends Controller
     }
 
     /**
-     * Signed upload filenames don't expire, so once an asset uses one, a replayed
-     * signature could take that asset's file, even after another user replaces it.
-     * Pending uploads never have an asset yet.
+     * Signed filenames don't expire, so reject one an asset already uses.
      */
     private function requireNewUpload(int $folderId, string $filename): void
     {
