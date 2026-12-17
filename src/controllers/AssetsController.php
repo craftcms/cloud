@@ -169,6 +169,7 @@ class AssetsController extends Controller
 
         // Check the permissions to upload in the resolved folder.
         $this->requireVolumePermissionByFolder('saveAssets', $folder);
+        $this->requireNewUpload($folder->id, $filename);
 
         $asset = new Asset();
         $asset->setFilename($filename);
@@ -293,6 +294,7 @@ class AssetsController extends Controller
 
         // Handle the Element Action
         if ($assetToReplace !== null && $filename) {
+            $this->requireNewUpload($assetToReplace->folderId, $filename);
             $this->setUploadedAssetMetadata($assetToReplace, $filename, $targetFilename);
             $assetToReplace->dateModified = $dateModified;
             if (!$this->replaceAssetFile($assetToReplace, $filename, $targetFilename)) {
@@ -496,6 +498,25 @@ class AssetsController extends Controller
         }
 
         return Craft::$app->getSecurity()->hkdf('sha256', $signingKey, info: 'craft-cloud:upload-filename');
+    }
+
+    /**
+     * Signed upload filenames don't expire, so once an asset uses one, a replayed
+     * signature could take that asset's file, even after another user replaces it.
+     * Pending uploads never have an asset yet.
+     */
+    private function requireNewUpload(int $folderId, string $filename): void
+    {
+        $exists = Asset::find()
+            ->folderId($folderId)
+            ->filename(Db::escapeParam($filename))
+            ->status(null)
+            ->trashed(null)
+            ->exists();
+
+        if ($exists) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
     }
 
     /**
