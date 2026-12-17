@@ -372,9 +372,9 @@ class AssetsControllerTest extends Unit
         $this->replaceFileWithTargetFilename('file..name.jpg');
     }
 
-    public function testReplaceFileRejectsFilenameWithDirectorySeparators(): void
+    public function testReplaceFileRejectsUnsignedFilename(): void
     {
-        foreach (['../other-folder/victim.pdf', 'sub/upload.jpg', '..\\other\\victim.pdf'] as $filename) {
+        foreach ($this->unsignedFilenames() as $filename) {
             try {
                 $this->replaceFileWithFilename($filename);
                 $this->fail("Expected “{$filename}” to be rejected.");
@@ -383,16 +383,16 @@ class AssetsControllerTest extends Unit
         }
     }
 
-    public function testReplaceFileAcceptsPlainFilename(): void
+    public function testReplaceFileAcceptsSignedFilename(): void
     {
         // Gets past the filename check to the asset lookup
         $this->expectException(NotFoundHttpException::class);
-        $this->replaceFileWithFilename('upload6745a1b2c3d4e5.12345678.jpg');
+        $this->replaceFileWithFilename(Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.jpg'));
     }
 
-    public function testCreateAssetRejectsFilenameWithDirectorySeparators(): void
+    public function testCreateAssetRejectsUnsignedFilename(): void
     {
-        foreach (['../other-folder/victim.pdf', 'sub/upload.jpg', '..\\other\\victim.pdf'] as $filename) {
+        foreach ($this->unsignedFilenames() as $filename) {
             try {
                 $this->createAssetWithFilename($filename, false);
                 $this->fail("Expected “{$filename}” to be rejected.");
@@ -401,11 +401,28 @@ class AssetsControllerTest extends Unit
         }
     }
 
-    public function testCreateAssetAcceptsPlainFilename(): void
+    public function testCreateAssetAcceptsSignedFilename(): void
     {
         // Gets past the filename check to the folder lookup, which finds nothing
         $this->expectException(BadRequestHttpException::class);
-        $this->createAssetWithFilename('upload6745a1b2c3d4e5.12345678.jpg', true);
+        $this->createAssetWithFilename(Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.jpg'), true);
+    }
+
+    /**
+     * Names of objects the user didn't upload: another file in the same folder,
+     * an unsigned upload name, a path into another folder, and a valid
+     * signature with the name swapped.
+     */
+    private function unsignedFilenames(): array
+    {
+        $signed = Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.pdf');
+
+        return [
+            'victim.pdf',
+            'upload6745a1b2c3d4e5.12345678.pdf',
+            '../other-folder/victim.pdf',
+            substr($signed, 0, -strlen('upload6745a1b2c3d4e5.12345678.pdf')) . 'victim.pdf',
+        ];
     }
 
     private function replaceFileWithFilename(string $filename): void

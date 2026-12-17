@@ -94,7 +94,7 @@ class AssetsController extends Controller
             'url' => $url,
             'originalFilename' => $originalFilename,
             'targetFilename' => Assets::prepareAssetName($originalFilename),
-            'filename' => $filename,
+            'filename' => Craft::$app->getSecurity()->hashData($filename),
             'bucket' => $fs->getBucketName(),
             'key' => $fs->createBucketPath($pathInVolume)->toString(),
             'folderId' => $folder->id,
@@ -105,10 +105,9 @@ class AssetsController extends Controller
     {
         $this->requireAcceptsJson();
 
-        $filename = $this->request->getRequiredBodyParam('filename');
+        $filename = $this->uploadedFilename($this->request->getRequiredBodyParam('filename'));
         $originalFilename = $this->request->getRequiredBodyParam('originalFilename');
         $targetFilename = $this->request->getRequiredBodyParam('targetFilename');
-        $this->requirePlainFilename($filename);
         $elementsService = Craft::$app->getElements();
         $lastModifiedMs = (int) $this->request->getBodyParam('lastModified');
         $dateModified = $lastModifiedMs
@@ -248,9 +247,8 @@ class AssetsController extends Controller
 
         $assetId = $this->request->getBodyParam('assetId');
         $sourceAssetId = $this->request->getBodyParam('sourceAssetId');
-        $filename = $this->request->getBodyParam('filename');
+        $filename = $this->uploadedFilename($this->request->getBodyParam('filename'));
         $targetFilename = $this->request->getBodyParam('targetFilename');
-        $this->requirePlainFilename($filename);
         $this->requirePlainFilename($targetFilename);
 
         $lastModifiedMs = (int) $this->request->getBodyParam('lastModified');
@@ -449,6 +447,28 @@ class AssetsController extends Controller
         return $fs instanceof Fs
             ? $fs->getImageDimensions($this->volumeSubpath($volume) . $asset->getPath($filename)) ?? [null, null]
             : [null, null];
+    }
+
+    /**
+     * Returns the upload filename that `actionGetUploadUrl()` signed.
+     *
+     * The filename names an object already in the folder, so only names this
+     * server generated are accepted. Otherwise a request could name another
+     * user's file and move it into a new asset.
+     */
+    private function uploadedFilename(mixed $filename): ?string
+    {
+        if ($filename === null || $filename === '') {
+            return null;
+        }
+
+        $filename = is_string($filename) ? Craft::$app->getSecurity()->validateData($filename) : false;
+
+        if ($filename === false) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
+
+        return $filename;
     }
 
     /**
