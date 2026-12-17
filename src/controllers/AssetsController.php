@@ -4,6 +4,7 @@ namespace craft\cloud\controllers;
 
 use Craft;
 use craft\cloud\fs\Fs;
+use craft\cloud\Module;
 use craft\cloud\traits\VolumeSubpathTrait;
 use craft\controllers\AssetsControllerTrait;
 use craft\elements\Asset;
@@ -33,6 +34,12 @@ class AssetsController extends Controller
         $this->requirePostRequest();
         $originalFilename = $this->request->getRequiredBodyParam('filename');
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
+
+        // Gets signed, so no Twig or path characters
+        if (!preg_match('/^[a-z0-9]*$/i', $extension)) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
+
         $filename = sprintf('%s.%s', uniqid('upload', true), $extension);
         $fieldId = $this->request->getBodyParam('fieldId');
         $assetId = $this->request->getBodyParam('assetId');
@@ -94,7 +101,7 @@ class AssetsController extends Controller
             'url' => $url,
             'originalFilename' => $originalFilename,
             'targetFilename' => Assets::prepareAssetName($originalFilename),
-            'filename' => $filename,
+            'filename' => Craft::$app->getSecurity()->hashData($filename, $this->uploadFilenameKey()),
             'bucket' => $fs->getBucketName(),
             'key' => $fs->createBucketPath($pathInVolume)->toString(),
             'folderId' => $folder->id,
@@ -105,7 +112,7 @@ class AssetsController extends Controller
     {
         $this->requireAcceptsJson();
 
-        $filename = $this->request->getRequiredBodyParam('filename');
+        $filename = $this->uploadedFilename($this->request->getRequiredBodyParam('filename'));
         $originalFilename = $this->request->getRequiredBodyParam('originalFilename');
         $targetFilename = $this->request->getRequiredBodyParam('targetFilename');
         $elementsService = Craft::$app->getElements();
@@ -163,6 +170,7 @@ class AssetsController extends Controller
 
         // Check the permissions to upload in the resolved folder.
         $this->requireVolumePermissionByFolder('saveAssets', $folder);
+        $this->requireNewUpload($folder->id, $filename);
 
         $asset = new Asset();
         $asset->setFilename($filename);
@@ -247,8 +255,10 @@ class AssetsController extends Controller
 
         $assetId = $this->request->getBodyParam('assetId');
         $sourceAssetId = $this->request->getBodyParam('sourceAssetId');
-        $filename = $this->request->getBodyParam('filename');
+        $filename = $this->uploadedFilename($this->request->getBodyParam('filename'));
         $targetFilename = $this->request->getBodyParam('targetFilename');
+        $this->requirePlainFilename($targetFilename);
+
         $lastModifiedMs = (int) $this->request->getBodyParam('lastModified');
         $dateModified = $lastModifiedMs
             ? DateTime::createFromFormat('U', (string) floor($lastModifiedMs / 1000))
@@ -274,11 +284,19 @@ class AssetsController extends Controller
             throw new NotFoundHttpException('Asset not found.');
         }
 
-        $this->requireVolumePermissionByAsset('replaceFiles', $assetToReplace ?: $sourceAsset);
-        $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $assetToReplace ?: $sourceAsset);
+        // The source's file goes to the target, then the source is deleted
+        if ($assetToReplace) {
+            $this->requireVolumePermissionByAsset('replaceFiles', $assetToReplace);
+            $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $assetToReplace);
+        }
+        if ($sourceAsset) {
+            $this->requireVolumePermissionByAsset('replaceFiles', $sourceAsset);
+            $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $sourceAsset);
+        }
 
         // Handle the Element Action
         if ($assetToReplace !== null && $filename) {
+            $this->requireNewUpload($assetToReplace->folderId, $filename);
             $this->setUploadedAssetMetadata($assetToReplace, $filename, $targetFilename);
             $assetToReplace->dateModified = $dateModified;
             if (!$this->replaceAssetFile($assetToReplace, $filename, $targetFilename)) {
@@ -298,12 +316,18 @@ class AssetsController extends Controller
                     throw new Exception($targetFilename . ' doesn\'t have the original file extension.');
                 }
 
+                // The permission checks below read volumeId and uploaderId
                 /** @var Asset|null $assetToReplace */
                 $assetToReplace = Asset::find()
-                    ->select(['elements.id'])
+                    ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
                     ->folderId($sourceAsset->folderId)
                     ->filename(Db::escapeParam($targetFilename))
                     ->one();
+
+                if ($assetToReplace) {
+                    $this->requireVolumePermissionByAsset('replaceFiles', $assetToReplace);
+                    $this->requirePeerVolumePermissionByAsset('replacePeerFiles', $assetToReplace);
+                }
             }
 
             // If we have an actual asset for which to replace the file, just do it.
@@ -434,6 +458,71 @@ class AssetsController extends Controller
         return $fs instanceof Fs
             ? $fs->getImageDimensions($this->volumeSubpath($volume) . $asset->getPath($filename)) ?? [null, null]
             : [null, null];
+    }
+
+    /**
+     * Returns the filename `actionGetUploadUrl()` signed, so a request can't name another user's file.
+     */
+    private function uploadedFilename(mixed $filename): ?string
+    {
+        if ($filename === null || $filename === '') {
+            return null;
+        }
+
+        $filename = is_string($filename)
+            ? Craft::$app->getSecurity()->validateData($filename, $this->uploadFilenameKey())
+            : false;
+
+        if ($filename === false) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
+
+        return $filename;
+    }
+
+    /**
+     * Derived for upload filenames only, so these signatures don't work as ESI, transform, or `redirect` signatures.
+     */
+    private function uploadFilenameKey(): string
+    {
+        $signingKey = Module::getInstance()->getConfig()->signingKey;
+
+        if (!$signingKey) {
+            throw new Exception('Uploads require a signing key.');
+        }
+
+        return Craft::$app->getSecurity()->hkdf('sha256', $signingKey, info: 'craft-cloud:upload-filename');
+    }
+
+    /**
+     * Signed filenames don't expire, so reject one an asset already uses.
+     */
+    private function requireNewUpload(int $folderId, string $filename): void
+    {
+        $exists = Asset::find()
+            ->folderId($folderId)
+            ->filename(Db::escapeParam($filename))
+            ->status(null)
+            ->trashed(null)
+            ->exists();
+
+        if ($exists) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
+    }
+
+    /**
+     * Filenames are joined onto folder paths, so they can't contain directory separators.
+     */
+    private function requirePlainFilename(mixed $filename): void
+    {
+        if (
+            $filename !== null &&
+            $filename !== '' &&
+            (!is_string($filename) || str_contains($filename, '/') || str_contains($filename, '\\'))
+        ) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
     }
 
     private function deleteUploadedAsset(Asset $asset, string $filename): void
