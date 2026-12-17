@@ -1,7 +1,6 @@
 # Release Notes for Craft Cloud ⛅️
 
-## Unreleased
-
+## 2026-12-17
 - Released version 3.13.1 of the `craftcms/cloud` package.
   - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-5639-pj65-r44r)
 
