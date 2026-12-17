@@ -6,6 +6,7 @@ namespace CraftCms\Cloud\Tests;
 
 use CraftCms\Cloud\CloudServiceProvider;
 use CraftCms\Cms\Providers\CraftServiceProvider;
+use CraftCms\HttpCache\HttpCacheServiceProvider;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -30,6 +31,7 @@ abstract class TestCase extends BaseTestCase
     {
         return [
             CraftServiceProvider::class,
+            HttpCacheServiceProvider::class,
             CloudServiceProvider::class,
         ];
     }
