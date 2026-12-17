@@ -8,15 +8,18 @@ use craft\cloud\cli\controllers\assets\RepairController;
 use craft\cloud\cli\controllers\assets\ReplaceMetadataController;
 use craft\cloud\controllers\AssetsController;
 use craft\cloud\fs\Fs;
+use craft\cloud\Module as CloudModule;
 use craft\console\Controller as ConsoleController;
 use craft\elements\Asset;
 use craft\models\Volume;
 use craft\models\VolumeFolder;
 use craft\services\Assets as AssetsService;
 use ReflectionMethod;
+use yii\base\Exception;
 use yii\base\Module as BaseModule;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
+use yii\web\HttpException;
 use yii\web\NotFoundHttpException;
 
 class AssetsControllerTest extends Unit
@@ -25,6 +28,58 @@ class AssetsControllerTest extends Unit
      * @var \UnitTester
      */
     protected $tester;
+
+    private ?string $signingKey;
+
+    protected function _before(): void
+    {
+        parent::_before();
+
+        if (CloudModule::getInstance() === null) {
+            $module = new CloudModule('cloud');
+            $module->bootstrap(Craft::$app);
+        }
+
+        $config = CloudModule::getInstance()->getConfig();
+        $this->signingKey = $config->signingKey;
+        $config->signingKey = 'test-signing-key';
+    }
+
+    protected function _after(): void
+    {
+        CloudModule::getInstance()->getConfig()->signingKey = $this->signingKey;
+
+        parent::_after();
+    }
+
+    public function testGetUploadUrlRejectsExtensionsWithSpecialCharacters(): void
+    {
+        $assets = Craft::$app->getAssets();
+        $request = Craft::$app->getRequest();
+        $bodyParams = $request->getBodyParams();
+        $assetsMock = $this->createMock(AssetsService::class);
+        $assetsMock->expects($this->never())->method('findFolder');
+        Craft::$app->set('assets', $assetsMock);
+
+        $controller = $this->getMockBuilder(AssetsController::class)
+            ->setConstructorArgs(['cloud-assets', Craft::$app])
+            ->onlyMethods(['requireAcceptsJson', 'requirePostRequest'])
+            ->getMock();
+
+        try {
+            foreach (['x.{{ craft }}', 'x.jp g', 'x.jpg\\..\\y', 'x.%2e'] as $filename) {
+                $request->setBodyParams(['filename' => $filename, 'folderId' => 1]);
+                try {
+                    $controller->actionGetUploadUrl();
+                    $this->fail("Expected “{$filename}” to be rejected.");
+                } catch (BadRequestHttpException) {
+                }
+            }
+        } finally {
+            Craft::$app->set('assets', $assets);
+            $request->setBodyParams($bodyParams);
+        }
+    }
 
     public function testGetUploadUrlRequiresSaveAssetsPermission(): void
     {
@@ -387,7 +442,7 @@ class AssetsControllerTest extends Unit
     {
         // Gets past the filename check to the asset lookup
         $this->expectException(NotFoundHttpException::class);
-        $this->replaceFileWithFilename(Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.jpg'));
+        $this->replaceFileWithFilename($this->signUploadFilename('upload6745a1b2c3d4e5.12345678.jpg'));
     }
 
     public function testCreateAssetRejectsUnsignedFilename(): void
@@ -405,24 +460,50 @@ class AssetsControllerTest extends Unit
     {
         // Gets past the filename check to the folder lookup, which finds nothing
         $this->expectException(BadRequestHttpException::class);
-        $this->createAssetWithFilename(Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.jpg'), true);
+        $this->createAssetWithFilename($this->signUploadFilename('upload6745a1b2c3d4e5.12345678.jpg'), true);
+    }
+
+    public function testCreateAssetFailsClosedWithoutSigningKey(): void
+    {
+        $filename = $this->signUploadFilename('upload6745a1b2c3d4e5.12345678.jpg');
+        CloudModule::getInstance()->getConfig()->signingKey = null;
+
+        try {
+            $this->createAssetWithFilename($filename, false);
+            $this->fail('Expected an exception.');
+        } catch (Exception $e) {
+            $this->assertNotInstanceOf(HttpException::class, $e);
+        }
     }
 
     /**
      * Names of objects the user didn't upload: another file in the same folder,
-     * an unsigned upload name, a path into another folder, and a valid
-     * signature with the name swapped.
+     * an unsigned upload name, a path into another folder, a valid signature
+     * with the name swapped, and names signed with Craft's security key or
+     * the raw Cloud signing key.
      */
     private function unsignedFilenames(): array
     {
-        $signed = Craft::$app->getSecurity()->hashData('upload6745a1b2c3d4e5.12345678.pdf');
+        $name = 'upload6745a1b2c3d4e5.12345678.pdf';
+        $signed = $this->signUploadFilename($name);
+        $security = Craft::$app->getSecurity();
 
         return [
             'victim.pdf',
-            'upload6745a1b2c3d4e5.12345678.pdf',
+            $name,
             '../other-folder/victim.pdf',
-            substr($signed, 0, -strlen('upload6745a1b2c3d4e5.12345678.pdf')) . 'victim.pdf',
+            substr($signed, 0, -strlen($name)) . 'victim.pdf',
+            $security->hashData($name),
+            $security->hashData($name, 'test-signing-key'),
         ];
+    }
+
+    private function signUploadFilename(string $filename): string
+    {
+        $security = Craft::$app->getSecurity();
+        $key = $security->hkdf('sha256', 'test-signing-key', info: 'craft-cloud:upload-filename');
+
+        return $security->hashData($filename, $key);
     }
 
     private function replaceFileWithFilename(string $filename): void

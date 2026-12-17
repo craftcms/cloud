@@ -4,6 +4,7 @@ namespace craft\cloud\controllers;
 
 use Craft;
 use craft\cloud\fs\Fs;
+use craft\cloud\Module;
 use craft\cloud\traits\VolumeSubpathTrait;
 use craft\controllers\AssetsControllerTrait;
 use craft\elements\Asset;
@@ -33,6 +34,11 @@ class AssetsController extends Controller
         $this->requirePostRequest();
         $originalFilename = $this->request->getRequiredBodyParam('filename');
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
+
+        if (!preg_match('/^[a-z0-9]*$/i', $extension)) {
+            throw new BadRequestHttpException('Invalid filename.');
+        }
+
         $filename = sprintf('%s.%s', uniqid('upload', true), $extension);
         $fieldId = $this->request->getBodyParam('fieldId');
         $assetId = $this->request->getBodyParam('assetId');
@@ -94,7 +100,7 @@ class AssetsController extends Controller
             'url' => $url,
             'originalFilename' => $originalFilename,
             'targetFilename' => Assets::prepareAssetName($originalFilename),
-            'filename' => Craft::$app->getSecurity()->hashData($filename),
+            'filename' => Craft::$app->getSecurity()->hashData($filename, $this->uploadFilenameKey()),
             'bucket' => $fs->getBucketName(),
             'key' => $fs->createBucketPath($pathInVolume)->toString(),
             'folderId' => $folder->id,
@@ -462,13 +468,34 @@ class AssetsController extends Controller
             return null;
         }
 
-        $filename = is_string($filename) ? Craft::$app->getSecurity()->validateData($filename) : false;
+        $filename = is_string($filename)
+            ? Craft::$app->getSecurity()->validateData($filename, $this->uploadFilenameKey())
+            : false;
 
         if ($filename === false) {
             throw new BadRequestHttpException('Invalid filename.');
         }
 
         return $filename;
+    }
+
+    /**
+     * Returns the key that signs upload filenames.
+     *
+     * It's derived from Cloud's signing key for this purpose only, so other
+     * signatures made with either key, such as ESI URLs, transform URLs, or
+     * `redirect` params, aren't valid filenames, and signed filenames aren't
+     * valid anywhere else.
+     */
+    private function uploadFilenameKey(): string
+    {
+        $signingKey = Module::getInstance()->getConfig()->signingKey;
+
+        if (!$signingKey) {
+            throw new Exception('Uploads require a signing key.');
+        }
+
+        return Craft::$app->getSecurity()->hkdf('sha256', $signingKey, info: 'craft-cloud:upload-filename');
     }
 
     /**
