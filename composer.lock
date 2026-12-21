@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7035ff909ac92ed11e3bb8b29b3bad45",
+    "content-hash": "dec2f9d93be38b5d0ad49829afbd6950",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -989,12 +989,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms.git",
-                "reference": "4c676dd9fcbb94c602f356c13d4504f4052cf6f0"
+                "reference": "f58904e7905af8edc9800dc41f071347e6a21374"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms/zipball/4c676dd9fcbb94c602f356c13d4504f4052cf6f0",
-                "reference": "4c676dd9fcbb94c602f356c13d4504f4052cf6f0",
+                "url": "https://api.github.com/repos/craftcms/cms/zipball/f58904e7905af8edc9800dc41f071347e6a21374",
+                "reference": "f58904e7905af8edc9800dc41f071347e6a21374",
                 "shasum": ""
             },
             "require": {
@@ -1030,7 +1030,7 @@
                 "league/commonmark": "^2.8",
                 "league/flysystem-path-prefixing": "^3.31",
                 "league/uri": "^7.0",
-                "mcp/sdk": "~0.9.0",
+                "mcp/sdk": "~0.10.0",
                 "moneyphp/money": "^4.0",
                 "php": "^8.5",
                 "phpoffice/phpspreadsheet": "^5.3",
@@ -1045,10 +1045,10 @@
                 "symfony/yaml": "^7.0|^8.0",
                 "theiconic/name-parser": "^1.2",
                 "tpetry/laravel-query-expressions": "^1.5",
-                "twig/twig": "~3.31.1",
+                "twig/twig": "~3.32.0",
                 "voku/portable-ascii": "^2.0",
                 "web-auth/webauthn-lib": "~5.3.18",
-                "webonyx/graphql-php": "~15.53.0",
+                "webonyx/graphql-php": "~15.54.6",
                 "yiisoft/arrays": "^3.2",
                 "yiisoft/html": "^4.1",
                 "yiisoft/translator": "^3.2",
@@ -1157,7 +1157,8 @@
             },
             "autoload": {
                 "files": [
-                    "src/helpers.php"
+                    "src/helpers.php",
+                    "src/Mcp/legacy-sdk-aliases.php"
                 ],
                 "psr-4": {
                     "CraftCms\\Cms\\": "src/"
@@ -1188,8 +1189,8 @@
                 "rss": "https://github.com/craftcms/cms/releases.atom",
                 "source": "https://github.com/craftcms/cms"
             },
-            "time": "2026-12-17T11:02:39+00:00",
-            "published-time": "2026-12-17T11:02:49+00:00"
+            "time": "2026-12-21T13:18:21+00:00",
+            "published-time": "2026-12-21T13:18:32+00:00"
         },
         {
             "name": "craftcms/cms-assets",
@@ -1197,12 +1198,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/cms-assets.git",
-                "reference": "5621aa324261f5b97dfc56d890de17f02cb564e8"
+                "reference": "b1178377d81a06a6e2fc4b03e3d9837a9b01b539"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/cms-assets/zipball/5621aa324261f5b97dfc56d890de17f02cb564e8",
-                "reference": "5621aa324261f5b97dfc56d890de17f02cb564e8",
+                "url": "https://api.github.com/repos/craftcms/cms-assets/zipball/b1178377d81a06a6e2fc4b03e3d9837a9b01b539",
+                "reference": "b1178377d81a06a6e2fc4b03e3d9837a9b01b539",
                 "shasum": ""
             },
             "default-branch": true,
@@ -1215,8 +1216,8 @@
             "support": {
                 "source": "https://github.com/craftcms/cms-assets/tree/6.x"
             },
-            "time": "2026-12-16T19:48:57+00:00",
-            "published-time": "2026-12-16T19:49:05+00:00"
+            "time": "2026-12-20T21:06:49+00:00",
+            "published-time": "2026-12-20T21:06:54+00:00"
         },
         {
             "name": "craftcms/http-cache",
@@ -1224,12 +1225,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/craftcms/http-cache.git",
-                "reference": "f99052e0072012ab53a508f62a5611d769d4c647"
+                "reference": "bbc3f4e6c72d62c8fd548f749bbf33bbd78d44f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/f99052e0072012ab53a508f62a5611d769d4c647",
-                "reference": "f99052e0072012ab53a508f62a5611d769d4c647",
+                "url": "https://api.github.com/repos/craftcms/http-cache/zipball/bbc3f4e6c72d62c8fd548f749bbf33bbd78d44f3",
+                "reference": "bbc3f4e6c72d62c8fd548f749bbf33bbd78d44f3",
                 "shasum": ""
             },
             "require": {
@@ -1259,29 +1260,9 @@
                     "CraftCms\\HttpCache\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "CraftCms\\HttpCache\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "vendor/bin/pest"
-                ],
-                "phpstan": [
-                    "vendor/bin/phpstan analyse --memory-limit=1G"
-                ],
-                "fix-cs": [
-                    "vendor/bin/pint"
-                ],
-                "ci": [
-                    "vendor/bin/pint --test",
-                    "@phpstan",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "proprietary"
+                "0BSD"
             ],
             "authors": [
                 {
@@ -1289,7 +1270,7 @@
                     "homepage": "https://pixelandtonic.com/"
                 }
             ],
-            "description": "HTTP cache tags, cache policy, and CDN invalidation for Craft CMS",
+            "description": "HTTP cache tags and CDN invalidation for Craft CMS",
             "homepage": "https://github.com/craftcms/http-cache",
             "keywords": [
                 "cache",
@@ -1298,10 +1279,11 @@
                 "http-cache"
             ],
             "support": {
-                "source": "https://github.com/craftcms/http-cache/tree/main",
-                "issues": "https://github.com/craftcms/http-cache/issues"
+                "issues": "https://github.com/craftcms/http-cache/issues",
+                "source": "https://github.com/craftcms/http-cache/tree/main"
             },
-            "time": "2026-12-17T11:04:01+00:00"
+            "time": "2026-12-21T13:18:21+00:00",
+            "published-time": "2026-12-21T13:18:27+00:00"
         },
         {
             "name": "craftcms/http-message-signatures",
@@ -3353,16 +3335,16 @@
         },
         {
             "name": "intervention/gif",
-            "version": "5.0.3",
+            "version": "5.0.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Intervention/gif.git",
-                "reference": "59f422d64056ff3819a5594bf9491ab34297b189"
+                "reference": "4272dd31ce84d6f31c31ff6c7e6b63092fe84336"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Intervention/gif/zipball/59f422d64056ff3819a5594bf9491ab34297b189",
-                "reference": "59f422d64056ff3819a5594bf9491ab34297b189",
+                "url": "https://api.github.com/repos/Intervention/gif/zipball/4272dd31ce84d6f31c31ff6c7e6b63092fe84336",
+                "reference": "4272dd31ce84d6f31c31ff6c7e6b63092fe84336",
                 "shasum": ""
             },
             "require": {
@@ -3400,7 +3382,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Intervention/gif/issues",
-                "source": "https://github.com/Intervention/gif/tree/5.0.3"
+                "source": "https://github.com/Intervention/gif/tree/5.0.5"
             },
             "funding": [
                 {
@@ -3416,21 +3398,21 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-13T08:29:13+00:00",
-            "published-time": "2026-12-13T08:30:33+00:00"
+            "time": "2026-12-19T15:06:42+00:00",
+            "published-time": "2026-12-20T08:49:16+00:00"
         },
         {
             "name": "intervention/image",
-            "version": "4.4.3",
+            "version": "4.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Intervention/image.git",
-                "reference": "659a5cd661cc323467b141178940b6714ab80629"
+                "reference": "ff4599273639b3ac36123f3d4b5cf76db210a1bd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Intervention/image/zipball/659a5cd661cc323467b141178940b6714ab80629",
-                "reference": "659a5cd661cc323467b141178940b6714ab80629",
+                "url": "https://api.github.com/repos/Intervention/image/zipball/ff4599273639b3ac36123f3d4b5cf76db210a1bd",
+                "reference": "ff4599273639b3ac36123f3d4b5cf76db210a1bd",
                 "shasum": ""
             },
             "require": {
@@ -3477,7 +3459,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Intervention/image/issues",
-                "source": "https://github.com/Intervention/image/tree/4.4.3"
+                "source": "https://github.com/Intervention/image/tree/4.4.4"
             },
             "funding": [
                 {
@@ -3493,8 +3475,8 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-12-03T15:25:38+00:00",
-            "published-time": "2026-12-05T07:10:56+00:00"
+            "time": "2026-12-19T08:42:43+00:00",
+            "published-time": "2026-12-19T08:44:46+00:00"
         },
         {
             "name": "laminas/laminas-diactoros",
@@ -4404,16 +4386,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.13",
+            "version": "2.10.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99"
+                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/3c3d4c57b257654f0d582cc06585717b8bd1dd99",
-                "reference": "3c3d4c57b257654f0d582cc06585717b8bd1dd99",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/6834fd5fd833f721fdfe2786b91a06516a47acd9",
+                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9",
                 "shasum": ""
             },
             "require": {
@@ -4503,8 +4485,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-16T03:04:03+00:00",
-            "published-time": "2026-12-16T03:08:07+00:00"
+            "time": "2026-12-18T04:09:16+00:00",
+            "published-time": "2026-12-18T04:16:28+00:00"
         },
         {
             "name": "league/config",
@@ -5446,26 +5428,25 @@
         },
         {
             "name": "mcp/sdk",
-            "version": "v0.9.0",
+            "version": "v0.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/modelcontextprotocol/php-sdk.git",
-                "reference": "be71c78bc3bce25f50d6a7e592017b8af6a2120f"
+                "reference": "5701e69b3f8dcbaf481f8d1ee28a8796a0b7807f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/modelcontextprotocol/php-sdk/zipball/be71c78bc3bce25f50d6a7e592017b8af6a2120f",
-                "reference": "be71c78bc3bce25f50d6a7e592017b8af6a2120f",
+                "url": "https://api.github.com/repos/modelcontextprotocol/php-sdk/zipball/5701e69b3f8dcbaf481f8d1ee28a8796a0b7807f",
+                "reference": "5701e69b3f8dcbaf481f8d1ee28a8796a0b7807f",
                 "shasum": ""
             },
             "require": {
-                "ext-fileinfo": "*",
                 "opis/json-schema": "^2.4",
-                "php": "^8.1",
+                "php": "^8.2",
                 "php-http/discovery": "^1.20",
-                "phpdocumentor/reflection-docblock": "^5.6 || ^6.0",
+                "phpdocumentor/reflection-docblock": "^6.0",
                 "psr/clock": "^1.0",
-                "psr/container": "^1.0 || ^2.0",
+                "psr/container": "^1.1 || ^2.0",
                 "psr/event-dispatcher": "^1.0",
                 "psr/http-client": "^1.0",
                 "psr/http-factory": "^1.1",
@@ -5480,7 +5461,10 @@
                 "phpstan/phpstan": "2.3.0"
             },
             "require-dev": {
+                "amphp/amp": "^3.0",
+                "amphp/http-server": "^3.3",
                 "composer/semver": "^3.0",
+                "deptrac/deptrac": "^3.0",
                 "ext-openssl": "*",
                 "firebase/php-jwt": "^6.10 || ^7.0",
                 "laminas/laminas-httphandlerrunner": "^2.12",
@@ -5493,18 +5477,16 @@
                 "phpunit/phpunit": "^10.5",
                 "psr/cache": "^1.0 || ^2.0 || ^3.0",
                 "psr/simple-cache": "^2.0 || ^3.0",
+                "react/async": "^4.3",
+                "react/http": "^1.11",
+                "react/promise": "^3.0",
+                "revolt/event-loop": "^1.0",
                 "symfony/cache": "^5.4 || ^6.4 || ^7.3 || ^8.0",
                 "symfony/console": "^5.4 || ^6.4 || ^7.3 || ^8.0",
                 "symfony/finder": "^5.4 || ^6.4 || ^7.3 || ^8.0",
                 "symfony/http-client": "^5.4 || ^6.4 || ^7.3 || ^8.0",
                 "symfony/lock": "^5.4 || ^6.4 || ^7.3 || ^8.0",
                 "symfony/process": "^5.4 || ^6.4 || ^7.3 || ^8.0"
-            },
-            "suggest": {
-                "firebase/php-jwt": "Required for the JwtTokenValidator.",
-                "psr/cache-implementation": "Required for JwtTokenValidator::fromIssuer() to cache metadata and keys.",
-                "symfony/finder": "Required for file-based discovery.",
-                "symfony/lock": "Required for the SymfonyLockSessionLock."
             },
             "type": "library",
             "autoload": {
@@ -5533,10 +5515,10 @@
             "description": "Model Context Protocol SDK for Client and Server applications in PHP",
             "support": {
                 "issues": "https://github.com/modelcontextprotocol/php-sdk/issues",
-                "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.9.0"
+                "source": "https://github.com/modelcontextprotocol/php-sdk/tree/v0.10.0"
             },
-            "time": "2026-10-18T14:29:29+00:00",
-            "published-time": "2026-10-18T14:45:02+00:00"
+            "time": "2026-11-10T17:11:02+00:00",
+            "published-time": "2026-11-10T17:17:23+00:00"
         },
         {
             "name": "moneyphp/money",
@@ -5798,16 +5780,16 @@
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.15.2",
+            "version": "3.16.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CarbonPHP/carbon.git",
-                "reference": "43b160763c066ffa86450b215fde6253e5c866b1"
+                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/43b160763c066ffa86450b215fde6253e5c866b1",
-                "reference": "43b160763c066ffa86450b215fde6253e5c866b1",
+                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
+                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
                 "shasum": ""
             },
             "require": {
@@ -5894,14 +5876,10 @@
                 {
                     "url": "https://opencollective.com/Carbon#sponsor",
                     "type": "opencollective"
-                },
-                {
-                    "url": "https://tidelift.com/subscription/pkg/packagist-nesbot-carbon?utm_source=packagist-nesbot-carbon&utm_medium=referral&utm_campaign=readme",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-12-02T10:25:43+00:00",
-            "published-time": "2026-12-02T10:36:48+00:00"
+            "time": "2026-12-17T21:43:21+00:00",
+            "published-time": "2026-12-17T21:57:37+00:00"
         },
         {
             "name": "nette/schema",
@@ -7420,16 +7398,16 @@
         },
         {
             "name": "phpseclib/phpseclib",
-            "version": "4.0.4",
+            "version": "4.0.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib.git",
-                "reference": "44303c95a83b6071229cdea56cdcd52712730476"
+                "reference": "1b897b63639864ddc5506a806cb81162b16f7bef"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/44303c95a83b6071229cdea56cdcd52712730476",
-                "reference": "44303c95a83b6071229cdea56cdcd52712730476",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/1b897b63639864ddc5506a806cb81162b16f7bef",
+                "reference": "1b897b63639864ddc5506a806cb81162b16f7bef",
                 "shasum": ""
             },
             "require": {
@@ -7438,18 +7416,19 @@
                 "symfony/polyfill-php82": "^1.26"
             },
             "require-dev": {
-                "brianium/paratest": "7.27.5",
+                "brianium/paratest": "7.31.0",
                 "ext-xml": "*",
                 "php-parallel-lint/php-parallel-lint": "1.4.0",
-                "phpunit/phpunit": "13.4.6",
-                "squizlabs/php_codesniffer": "4.0.4",
-                "vimeo/psalm": "7.6.0"
+                "phpstan/phpstan": "2.4.0",
+                "phpstan/phpstan-phpunit": "2.1.11",
+                "phpunit/phpunit": "13.5.2",
+                "squizlabs/php_codesniffer": "4.0.4"
             },
             "suggest": {
                 "ext-dom": "Install the DOM extension to load XML formatted public keys.",
                 "ext-gmp": "Install the GMP (GNU Multiple Precision) extension in order to speed up arbitrary precision integer arithmetic operations.",
-                "ext-libsodium": "SSH2/SFTP can make use of some algorithms provided by the libsodium-php extension.",
-                "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations."
+                "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations.",
+                "ext-sodium": "SSH2/SFTP can make use of some algorithms provided by the libsodium-php extension."
             },
             "type": "library",
             "autoload": {
@@ -7516,7 +7495,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpseclib/phpseclib/issues",
-                "source": "https://github.com/phpseclib/phpseclib/tree/4.0.4"
+                "source": "https://github.com/phpseclib/phpseclib/tree/4.0.5"
             },
             "funding": [
                 {
@@ -7532,8 +7511,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T07:41:04+00:00",
-            "published-time": "2026-11-20T07:46:17+00:00"
+            "time": "2026-12-21T05:14:19+00:00",
+            "published-time": "2026-12-21T05:21:03+00:00"
         },
         {
             "name": "phpstan/phpdoc-parser",
@@ -12717,16 +12696,16 @@
         },
         {
             "name": "twig/twig",
-            "version": "v3.31.1",
+            "version": "v3.32.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/Twig.git",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132"
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/Twig/zipball/6f6ec372231b53d1d564567a78beb8844cafa132",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132",
+                "url": "https://api.github.com/repos/twigphp/Twig/zipball/8e37d923b298a6a82023b741ec49db46bf443689",
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689",
                 "shasum": ""
             },
             "require": {
@@ -12781,7 +12760,7 @@
             ],
             "support": {
                 "issues": "https://github.com/twigphp/Twig/issues",
-                "source": "https://github.com/twigphp/Twig/tree/v3.31.1"
+                "source": "https://github.com/twigphp/Twig/tree/v3.32.1"
             },
             "funding": [
                 {
@@ -12793,8 +12772,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00",
-            "published-time": "2026-11-24T12:48:53+00:00"
+            "time": "2026-12-21T07:59:46+00:00",
+            "published-time": "2026-12-21T08:00:16+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
@@ -13205,16 +13184,16 @@
         },
         {
             "name": "webonyx/graphql-php",
-            "version": "v15.53.3",
+            "version": "v15.54.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/webonyx/graphql-php.git",
-                "reference": "c45a1f1566d7c1dc43647cd858f543e0d3aab273"
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/c45a1f1566d7c1dc43647cd858f543e0d3aab273",
-                "reference": "c45a1f1566d7c1dc43647cd858f543e0d3aab273",
+                "url": "https://api.github.com/repos/webonyx/graphql-php/zipball/870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
+                "reference": "870d7bc33ddcf11f1bd91d1a45a5548fa5f2b86b",
                 "shasum": ""
             },
             "require": {
@@ -13267,7 +13246,7 @@
             ],
             "support": {
                 "issues": "https://github.com/webonyx/graphql-php/issues",
-                "source": "https://github.com/webonyx/graphql-php/tree/v15.53.3"
+                "source": "https://github.com/webonyx/graphql-php/tree/v15.54.6"
             },
             "funding": [
                 {
@@ -13279,8 +13258,8 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-12-17T08:44:29+00:00",
-            "published-time": "2026-12-17T08:44:36+00:00"
+            "time": "2026-12-17T13:33:59+00:00",
+            "published-time": "2026-12-17T13:34:08+00:00"
         },
         {
             "name": "yiisoft/aliases",
@@ -16602,24 +16581,24 @@
         },
         {
             "name": "sebastian/diff",
-            "version": "9.0.1",
+            "version": "9.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/diff.git",
-                "reference": "a2df6626c1baf31d5a88674882a3072f151b5a26"
+                "reference": "c5e302c86672a6b553d10100c558553583dc22de"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/diff/zipball/a2df6626c1baf31d5a88674882a3072f151b5a26",
-                "reference": "a2df6626c1baf31d5a88674882a3072f151b5a26",
+                "url": "https://api.github.com/repos/sebastianbergmann/diff/zipball/c5e302c86672a6b553d10100c558553583dc22de",
+                "reference": "c5e302c86672a6b553d10100c558553583dc22de",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.4"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.3.1",
-                "symfony/process": "^7.4.17"
+                "phpunit/phpunit": "^13.5.4",
+                "symfony/process": "^7.4.27"
             },
             "type": "library",
             "extra": {
@@ -16657,7 +16636,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/diff/issues",
                 "security": "https://github.com/sebastianbergmann/diff/security/policy",
-                "source": "https://github.com/sebastianbergmann/diff/tree/9.0.1"
+                "source": "https://github.com/sebastianbergmann/diff/tree/9.0.2"
             },
             "funding": [
                 {
@@ -16671,14 +16650,10 @@
                 {
                     "url": "https://thanks.dev/u/gh/sebastianbergmann",
                     "type": "thanks_dev"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/sebastian/diff",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-08-25T15:38:55+00:00",
-            "published-time": "2026-08-25T15:39:44+00:00"
+            "time": "2026-12-20T10:16:22+00:00",
+            "published-time": "2026-12-20T10:17:12+00:00"
         },
         {
             "name": "sebastian/environment",

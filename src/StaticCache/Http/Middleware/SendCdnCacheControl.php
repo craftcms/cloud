@@ -6,6 +6,7 @@ namespace CraftCms\Cloud\StaticCache\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
+use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,14 +14,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tells Craft Cloud's CDN how long it may cache a response, with `CDN-Cache-Control` (RFC 9213).
  *
- * The lifetime comes from a `CDN-Cache-Control` header the page set itself, or else its `s-maxage`, `max-age` or
- * `Expires`, with `stale-while-revalidate` and `stale-if-error`. Pages that set no cache policy of their own get
- * `cloud.static_cache.max_age`, except actions and responses to `Authorization` requests. Every lifetime is capped at
- * the earliest collected expiry. The page's `Cache-Control` header isn't changed.
+ * On the way in, it queues Cloud's default lifetime with `ResponseHeaders::cacheControl(default: true)`, which Craft
+ * applies on its routes to successful responses that set no `Cache-Control` or `Expires` of their own, and not to
+ * `Authorization` requests. Craft then caps the lifetime at the earliest collected expiry.
  *
- * Responses that {@see ResponseCacheability::isCacheable()} rejects, such as `no-store`, `no-cache` or `private`
- * responses and responses that set cookies, get `no-store`, so the CDN doesn't fall back to a public `Cache-Control`
- * meant for browsers. Other unsuccessful responses get no header.
+ * On the way out, the lifetime comes from a `CDN-Cache-Control` header the page set itself, capped the same way, or
+ * else from the response's `s-maxage`, `max-age` or `Expires`. Responses that {@see ResponseCacheability::isCacheable()}
+ * rejects, or that have no lifetime, get `no-store`, so the CDN doesn't fall back to a public `Cache-Control` meant for
+ * browsers. Other unsuccessful responses get no header.
  */
 readonly class SendCdnCacheControl
 {
@@ -32,17 +33,23 @@ readonly class SendCdnCacheControl
 
     public function __construct(
         private ResponseCacheability $cacheability,
+        private ResponseHeaders $headers,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
+        $this->headers->cacheControl(default: true)
+            ->setPublic()
+            ->setSharedMaxAge((int) config('cloud.static_cache.max_age'))
+            ->setStaleWhileRevalidate((int) config('cloud.static_cache.stale_while_revalidate'));
+
         $response = $next($request);
 
         if (! $response instanceof Response) {
             return $response;
         }
 
-        $policy = $this->policy($request, $response);
+        $policy = $this->policy($response);
 
         if ($policy === null || ! $this->cacheability->isCacheable($policy)) {
             $response->headers->set(self::HEADER, 'no-store');
@@ -54,12 +61,10 @@ readonly class SendCdnCacheControl
     }
 
     /**
-     * The response as the CDN would store it, or null if it may not store it.
-     *
-     * That's a copy with the page's `CDN-Cache-Control` as its `Cache-Control`, or with the default lifetime if it set
-     * no cache policy of its own. Otherwise it's the response itself.
+     * The response as the CDN would store it, or null if it may not store it: a copy with the page's own
+     * `CDN-Cache-Control` as its `Cache-Control`, or the response itself if it has a lifetime.
      */
-    private function policy(Request $request, Response $response): ?Response
+    private function policy(Response $response): ?Response
     {
         // Symfony reports `no-cache, private` for responses without a policy. Adding `public` to a copy leaves only the
         // directives the response set itself.
@@ -72,37 +77,19 @@ readonly class SendCdnCacheControl
 
         $own = $response->headers->get(self::HEADER);
 
-        if ($own !== null) {
-            // It's for shared caches, so Symfony's `private` default doesn't apply.
-            $directives = new HeaderBag(['Cache-Control' => $own]);
-
-            if (! $directives->hasCacheControlDirective('private')) {
-                $directives->addCacheControlDirective('public');
-            }
-
-            $policy = clone $response;
-            $policy->headers->set('Cache-Control', $directives->get('Cache-Control'));
-
-            return $policy;
+        if ($own === null) {
+            return $response->getMaxAge() === null ? null : $response;
         }
 
-        if ($response->getMaxAge() !== null) {
-            return $response;
-        }
+        // It's for shared caches, so Symfony's `private` default doesn't apply.
+        $directives = new HeaderBag(['Cache-Control' => $own]);
 
-        // Responses to `Authorization` requests may only be stored when they say so themselves (RFC 9111 §3.5). Action
-        // responses can be personal without setting a cookie, so they only get a lifetime they set themselves too.
-        // `request()` is the request after Craft rewrote it, such as for an action on a site with a base path.
-        if ($request->headers->has('Authorization') || request()->isActionRequest()) {
-            return null;
+        if (! $directives->hasCacheControlDirective('private')) {
+            $directives->addCacheControlDirective('public');
         }
 
         $policy = clone $response;
-        $policy->setPublic()->setSharedMaxAge((int) config('cloud.static_cache.max_age'));
-
-        if (! $policy->headers->hasCacheControlDirective('stale-while-revalidate')) {
-            $policy->setStaleWhileRevalidate((int) config('cloud.static_cache.stale_while_revalidate'));
-        }
+        $policy->headers->set('Cache-Control', $directives->get('Cache-Control'));
 
         return $policy;
     }
@@ -112,6 +99,7 @@ readonly class SendCdnCacheControl
         $maxAge = (int) $policy->getMaxAge();
         $expiry = $this->cacheability->getExpiryDate();
 
+        // Craft caps `Cache-Control`, but not a `CDN-Cache-Control` header the page set itself.
         if ($expiry !== null) {
             $maxAge = min($maxAge, $expiry->getTimestamp() - now()->getTimestamp());
         }

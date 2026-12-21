@@ -15,9 +15,9 @@ Craft's `CollectCacheDependencies` middleware collects tags and the earliest exp
 `CDN-Cache-Control` tells the CDN how long it may cache each response:
 
 - A page's own `CDN-Cache-Control`, `s-maxage`, `max-age` or `Expires` (including `{% expires %}`) is used first.
-- Pages without a lifetime of their own get `cloud.static_cache.max_age` (a year) and `stale_while_revalidate` (an hour). Actions and `Authorization` requests don't.
+- Pages on Craft's routes without a lifetime of their own get `cloud.static_cache.max_age` (a year) and `stale_while_revalidate` (an hour), queued with `ResponseHeaders::cacheControl(default: true)`. `Authorization` requests don't.
 - Every lifetime is capped at the earliest collected expiry. The page's `Cache-Control` isn't changed.
-- Responses a shared cache mustn't store, such as `no-store`, `no-cache`, `private` or cookie-setting responses, get `no-store`.
+- Responses a shared cache mustn't store, such as `no-store`, `no-cache`, `private` or cookie-setting responses, get `no-store`, as do responses with no lifetime.
 
 Tags are hashed to `{shortEnvironmentId}{crc32}` and limited to Cloudflare's 1,000 tags and 16 KiB. Pages that hit the limit get `{environmentId}:overflow`, which every tag purge also purges.
 

@@ -78,12 +78,5 @@
         "bref/laravel-health-check"
       ]
     }
-  },
-  "repositories": [
-    {
-      "name": "craftcms-http-cache",
-      "type": "vcs",
-      "url": "https://github.com/craftcms/http-cache"
-    }
-  ]
+  }
 }

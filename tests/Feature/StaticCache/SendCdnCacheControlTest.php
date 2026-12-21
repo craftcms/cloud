@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
+use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,7 @@ beforeEach(function () {
 
     // Serves `/page` with the given response, after expiring the page's dependencies, if asked to.
     $this->page = function (Closure $response, ?int $expiry = null): void {
-        Route::middleware([AddQueuedCookiesToResponse::class, CollectCacheDependencies::class])
+        Route::middleware([AddQueuedCookiesToResponse::class, CollectCacheDependencies::class, SetHeaders::class])
             ->match(['GET', 'HEAD', 'POST'], '/page', function () use ($response, $expiry) {
                 if ($expiry !== null) {
                     CacheDependencyCollector::addExpiryDate(now()->addSeconds($expiry));
@@ -34,8 +35,7 @@ it('gives pages without a policy Cloud’s default, capped at the earliest expir
     ($this->page)(fn (Response $r) => $r, $expiry);
 
     $this->get('/page')
-        ->assertHeader('CDN-Cache-Control', 'max-age='.($expiry ?? 31_536_000).', public, stale-while-revalidate=3600')
-        ->assertHeader('Cache-Control', 'no-cache, private');
+        ->assertHeader('CDN-Cache-Control', 'max-age='.($expiry ?? 31_536_000).', public, stale-while-revalidate=3600');
 })->with([null, 90]);
 
 it('uses the configured default', function () {
@@ -82,23 +82,23 @@ it('sends no-store for responses the CDN mustn’t store', function (Closure $po
     'expireNow() dependency' => fn () => CacheDependencyCollector::expireNow(),
 ]);
 
-it('doesn’t give actions or Authorization requests the default', function (string $uri, array $headers) {
-    Route::get($uri, fn () => response('page'));
+it('doesn’t give the default to Authorization requests or routes outside Craft’s', function (array $middleware, array $headers) {
+    Route::middleware($middleware)->get('/page', fn () => response('page'));
 
-    $this->get($uri, $headers)->assertHeader('CDN-Cache-Control', 'no-store');
+    $this->get('/page', $headers)->assertHeader('CDN-Cache-Control', 'no-store');
 })->with([
-    'Authorization' => ['/page', ['Authorization' => 'Bearer x']],
-    'action' => ['/actions/foo/bar', []],
+    'Authorization' => [[CollectCacheDependencies::class, SetHeaders::class], ['Authorization' => 'Bearer x']],
+    'no SetHeaders' => [[CollectCacheDependencies::class], []],
 ]);
 
-it('keeps the lifetime an action sets itself', function () {
-    Route::get('/actions/foo/bar', fn () => response('page')->setPublic()->setMaxAge(60));
+it('keeps the lifetime a route outside Craft’s sets itself', function () {
+    Route::get('/feed', fn () => response('feed')->setPublic()->setMaxAge(60));
 
-    $this->get('/actions/foo/bar')->assertHeader('CDN-Cache-Control', 'max-age=60, public');
+    $this->get('/feed')->assertHeader('CDN-Cache-Control', 'max-age=60, public');
 });
 
-it('treats unsafe methods as uncacheable and leaves error responses alone', function (string $method, int $status, ?string $expected) {
+it('sends no-store for unsafe methods and error pages without a lifetime', function (string $method, int $status, ?string $expected) {
     ($this->page)(fn (Response $r) => $r->setStatusCode($status));
 
     expect($this->call($method, '/page')->headers->get('CDN-Cache-Control'))->toBe($expected);
-})->with([['POST', 200, 'no-store'], ['GET', 404, null]]);
+})->with([['POST', 200, 'no-store'], ['GET', 404, 'no-store']]);
